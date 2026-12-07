@@ -6,7 +6,7 @@
   const COLORS = { hr: "#e0457b", spo2: "#2b7fff", sbp: "#8b5cf6", rr: "#0e9f97", temp: "#e88a1a" };
 
   const TABS = [
-    ["/", "Home"], ["/dashboard", "Dashboard"], ["/simulator", "Simulator"],
+    ["/", "Overview"], ["/dashboard", "Dashboard"], ["/simulator", "Simulator"],
     ["/agent", "AI Agent"], ["/admin", "Admin"],
   ];
 
@@ -89,8 +89,8 @@
     const m = WW.state?.model;
     const mc = document.getElementById("modelChip");
     if (mc && m) {
-      if (m.available) { mc.className = "chip ok"; mc.innerHTML = `<span class="dot"></span>AI: ${WW.esc(m.model)}`; mc.title = "IBM Granite running locally via Ollama"; }
-      else { mc.className = "chip warn"; mc.innerHTML = `<span class="dot"></span>Using rules`; mc.title = m.ollama ? `Model ${m.model} not pulled. Run: ollama pull ${m.model}` : "Ollama is not running - backup rules are used"; }
+      if (m.available) { mc.className = "chip ok"; mc.innerHTML = `<span class="dot"></span>AI online`; mc.title = `${m.model} running on this computer`; }
+      else { mc.className = "chip warn"; mc.innerHTML = `<span class="dot"></span>AI offline · rules active`; mc.title = m.ollama ? `Model ${m.model} not pulled. Run: ollama pull ${m.model}` : "Ollama is not running - backup rules are used"; }
     }
     const cc = document.getElementById("connChip");
     if (cc) {
@@ -213,7 +213,7 @@
 
   WW.passages = (ctx) => (ctx || []).map((c) => `
       <div class="passage ${c.kind}">
-        <div class="src">${c.kind === "patient_record" ? "Patient record" : "Guideline"} · ${WW.esc(c.source)} · similarity ${c.similarity}</div>
+        <div class="src">${c.kind === "patient_record" ? "Patient record" : "Guideline"} · ${WW.esc(c.source)} · ${Math.round(c.similarity * 100)}% match</div>
         <div>${WW.esc(c.text)}</div>
       </div>`).join("");
 

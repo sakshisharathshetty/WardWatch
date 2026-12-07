@@ -26,7 +26,7 @@
     </div>
     <div class="panel">
       <h2>AI model</h2>
-      <div class="muted small" style="margin-bottom:8px">Ollama model used by the reason step. Pull a model first with <span class="mono">ollama pull &lt;name&gt;</span>.</div>
+      <div class="muted small" style="margin-bottom:8px">The on-premise model used for clinical reasoning (served by Ollama). Pull a model first with <span class="mono">ollama pull &lt;name&gt;</span>.</div>
       <label>Model name</label>
       <div class="row"><input id="model" style="flex:1"><button class="primary" id="saveModel">Use model</button></div>
       <div id="modelInfo" class="small" style="margin-top:10px"></div>
@@ -35,7 +35,7 @@
 
   <div class="panel">
     <h2>Add a patient</h2>
-    <div class="muted small" style="margin-bottom:10px">The history is split into paragraphs and added to ChromaDB immediately, so the agent can use it.</div>
+    <div class="muted small" style="margin-bottom:10px">The patient starts being monitored immediately, and their history is available to the AI straight away.</div>
     <form class="form" id="addForm">
       <div class="w2"><label>Name</label><input name="name" required></div>
       <div><label>Age</label><input name="age" type="number" min="0" max="120" required></div>
@@ -58,7 +58,7 @@
 
   <div class="panel">
     <h2>Guideline files</h2>
-    <div class="muted small" style="margin-bottom:8px">From <span class="mono">data/guidelines/</span>. Each <span class="mono">## section</span> is one passage in ChromaDB.</div>
+    <div class="muted small" style="margin-bottom:8px">The clinical guidance the AI refers to when judging a reading.</div>
     <div class="row" id="gtabs"></div>
     <pre id="gtext"></pre>
   </div>
@@ -110,7 +110,7 @@
       baseline: { hr: +f.hr, spo2: +f.spo2, sbp: +f.sbp, rr: +f.rr, temp: +f.temp },
       family: { name: f.fname || "Family member", relation: f.frel || "" },
     };
-    addMsg.textContent = "Adding to ChromaDB…";
+    addMsg.textContent = "Adding patient…";
     try {
       const p = await WW.api("/api/patients", body);
       addMsg.innerHTML = `Added ${WW.esc(p.name)} as ${p.id}. <a href="/patient?id=${p.id}">Open patient page →</a>`;

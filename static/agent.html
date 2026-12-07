@@ -8,7 +8,7 @@
 <style>
   .graph { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr; align-items: stretch; }
   .node { border: 2px solid var(--border); border-radius: 12px; padding: 12px; background: var(--panel-2); transition: all .35s; min-height: 120px; }
-  .node .t { font-family: var(--mono); font-weight: 700; }
+  .node .t { font-weight: 700; font-size: 15px; }
   .node .ms { font-size: 11px; color: var(--muted); }
   .node .n { font-size: 12.5px; margin-top: 6px; }
   .node.lit { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
@@ -32,7 +32,7 @@
 <main class="grid">
   <div class="panel">
     <div class="panel-title">
-      <div><h1 style="margin:0">AI Agent</h1><div class="muted">LangGraph agent: each abnormal reading runs through these 4 steps.</div></div>
+      <div><h1 style="margin:0">AI Agent</h1><div class="muted">Every abnormal reading runs through these 4 steps. Select a run to see exactly how it was decided.</div></div>
       <div class="row">
         <select id="runPatient" style="width:auto"></select>
         <button class="primary" id="runNow">Run agent now</button>
@@ -50,7 +50,7 @@
       <div class="panel" id="detail"><div class="empty">No agent runs yet. Trigger a spike on the Simulator, or press "Run agent now".</div></div>
       <div class="panel">
         <h2>Ask the knowledge base</h2>
-        <div class="muted small" style="margin-bottom:8px">Search ChromaDB the same way the agent does (semantic search with all-MiniLM-L6-v2 embeddings).</div>
+        <div class="muted small" style="margin-bottom:8px">Search patient records and clinical guidelines the same way the AI does.</div>
         <div class="row">
           <select id="kbPatient" style="width:auto"></select>
           <input id="kbQ" placeholder="e.g. what should the nurse do if breathing is slow on morphine?" style="flex:1;min-width:220px">
@@ -64,20 +64,20 @@
 <script src="/static/common.js"></script>
 <script>
   const STEPS = [
-    ["check_vitals", "Compare the reading with the screening ranges"],
-    ["retrieve_context", "Search ChromaDB: patient record + guidelines"],
-    ["reason", "Ask IBM Granite (Ollama) what it means for this patient"],
-    ["decide", "Apply safety rules, choose who to notify"],
+    ["check_vitals", "Screen vitals", "Compare the reading with the screening ranges"],
+    ["retrieve_context", "Pull context", "Find the patient's record and relevant guidelines"],
+    ["reason", "Clinical reasoning", "AI judges what the reading means for this patient"],
+    ["decide", "Decide & notify", "Apply safety rules and choose who to notify"],
   ];
   let selected = Number(new URLSearchParams(location.search).get("run")) || null;
   let animTimer = [];
 
   function drawGraph(run, animate) {
     animTimer.forEach(clearTimeout); animTimer = [];
-    graph.innerHTML = STEPS.map(([id, desc], i) => {
+    graph.innerHTML = STEPS.map(([id, title, desc], i) => {
       const tr = run?.trace?.find((t) => t.step === id);
       return (i ? `<div class="arrow">→</div>` : "") + `<div class="node ${run && !tr ? "skip" : ""}" data-step="${id}">
-        <div class="t">${i + 1}. ${id}</div><div class="ms">${tr ? tr.ms + " ms" : run ? "skipped" : ""}</div>
+        <div class="t">${i + 1}. ${title}</div><div class="ms">${tr ? tr.ms + " ms" : run ? "skipped" : ""}</div>
         <div class="n">${WW.esc(tr ? tr.note : desc)}</div></div>`;
     }).join("");
     if (!run) return;
@@ -117,9 +117,9 @@
         <div>Notify</div><div>${d.notify.length ? d.notify.join(" + ") : "Nobody — keep watching"}</div>
         <div>Decided by</div><div><b>${WW.esc(d.decided_by)}</b>${d.model ? ` (${WW.esc(d.model)})` : ""}</div>` : ""}
       </div>
-      ${r.context?.length ? `<h3 style="margin-top:14px">Passages retrieved from ChromaDB</h3>${WW.passages(r.context)}` : ""}
-      ${r.prompt ? `<details style="margin-top:10px"><summary><b>Prompt sent to Granite</b></summary><pre>${WW.esc(r.prompt)}</pre></details>` : ""}
-      ${r.raw ? `<details open style="margin-top:6px"><summary><b>Granite's raw answer</b></summary><pre>${WW.esc(r.raw)}</pre></details>` : ""}`;
+      ${r.context?.length ? `<h3 style="margin-top:14px">Evidence used</h3>${WW.passages(r.context)}` : ""}
+      ${r.prompt ? `<details style="margin-top:10px"><summary><b>Prompt sent to the AI model</b></summary><pre>${WW.esc(r.prompt)}</pre></details>` : ""}
+      ${r.raw ? `<details style="margin-top:6px"><summary><b>AI model's raw answer</b></summary><pre>${WW.esc(r.raw)}</pre></details>` : ""}`;
   }
 
   function renderPickers() {

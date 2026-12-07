@@ -132,7 +132,7 @@ class WardAgent:
         q = f"{p['diagnosis']}. " + "; ".join(f["text"] for f in state["findings"])
         ctx = self.kb.search(p["id"], q)
         n_rec = sum(1 for c in ctx if c["kind"] == "patient_record")
-        note = f"ChromaDB returned {n_rec} patient-record and {len(ctx) - n_rec} guideline passages."
+        note = f"Found {n_rec} patient-record and {len(ctx) - n_rec} guideline passages."
         return {"context": ctx, "trace": self._trace(state, "retrieve_context", t0, note)}
 
     def build_prompt(self, state: AgentState) -> str:
