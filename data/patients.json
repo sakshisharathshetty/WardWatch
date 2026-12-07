@@ -1,0 +1,66 @@
+[
+  {
+    "id": "P1",
+    "name": "Ramesh Kumar",
+    "age": 68,
+    "gender": "M",
+    "bed": "Bed 1",
+    "diagnosis": "COPD flare-up, usual SpO2 88-92%",
+    "history": [
+      "Ramesh Kumar is a 68-year-old man admitted with a flare-up of chronic obstructive pulmonary disease (COPD). He has smoked for over 40 years and has had three hospital admissions for COPD in the last two years.",
+      "What is normal for Ramesh: his usual oxygen saturation is 88-92% even when he is well, and his target range set by the respiratory team is 88-92%. A breathing rate around 20 per minute and a heart rate in the low 80s are his usual values. SpO2 of 90% is NOT deterioration for him. Giving too much oxygen can make him drowsy by raising carbon dioxide.",
+      "Medications: salbutamol and ipratropium nebulisers every 6 hours, oral prednisolone, controlled oxygen through a 28% Venturi mask. Warning signs for him are SpO2 below 88%, a breathing rate above 25, new confusion or drowsiness."
+    ],
+    "baseline": {"hr": 84, "spo2": 90, "sbp": 132, "rr": 20, "temp": 37.0},
+    "deteriorates_to": {"spo2": 84, "rr": 28, "hr": 112},
+    "family": {"name": "Suresh Kumar", "relation": "Son"}
+  },
+  {
+    "id": "P2",
+    "name": "Lakshmi Devi",
+    "age": 45,
+    "gender": "F",
+    "bed": "Bed 2",
+    "diagnosis": "Day 1 after appendix surgery, on morphine pump",
+    "history": [
+      "Lakshmi Devi is a 45-year-old woman on day 1 after a laparoscopic appendicectomy for acute appendicitis. The operation was uncomplicated. She has no long-term lung or heart disease.",
+      "What is normal for Lakshmi: before surgery her oxygen saturation was 98% on room air, breathing rate about 15 per minute and heart rate in the 70s. Any SpO2 below 94% is abnormal for her and is a new change.",
+      "Medications: patient-controlled morphine pump (PCA) for pain, IV fluids, paracetamol. Opioids such as morphine can slow breathing. A falling breathing rate, falling SpO2 or increasing sleepiness may mean opioid-induced respiratory depression, which is an emergency."
+    ],
+    "baseline": {"hr": 78, "spo2": 98, "sbp": 118, "rr": 15, "temp": 37.1},
+    "deteriorates_to": {"spo2": 85, "rr": 7, "hr": 108},
+    "family": {"name": "Ravi Shankar", "relation": "Husband"}
+  },
+  {
+    "id": "P3",
+    "name": "Abdul Rahman",
+    "age": 72,
+    "gender": "M",
+    "bed": "Bed 3",
+    "diagnosis": "Heart failure, on beta-blocker and diuretic",
+    "history": [
+      "Abdul Rahman is a 72-year-old man admitted with worsening heart failure (fluid overload, breathlessness and ankle swelling). His heart pumping function is reduced. He also has high blood pressure and type 2 diabetes.",
+      "What is normal for Abdul: because he takes a beta-blocker his heart rate is usually 65-75 per minute, so a heart rate above 100 is a big change for him. His usual systolic blood pressure is 120-130 mmHg and SpO2 95-97%.",
+      "Medications: bisoprolol (beta-blocker), furosemide (diuretic), ramipril, metformin. Strong diuretics can cause low blood pressure and dehydration. A falling blood pressure with a rising heart rate may mean low circulating volume or worsening heart function."
+    ],
+    "baseline": {"hr": 72, "spo2": 96, "sbp": 124, "rr": 17, "temp": 36.8},
+    "deteriorates_to": {"sbp": 84, "hr": 118, "spo2": 93},
+    "family": {"name": "Fatima Rahman", "relation": "Daughter"}
+  },
+  {
+    "id": "P4",
+    "name": "Priya Shetty",
+    "age": 30,
+    "gender": "F",
+    "bed": "Bed 4",
+    "diagnosis": "Pneumonia, on IV antibiotics",
+    "history": [
+      "Priya Shetty is a 30-year-old woman admitted with community-acquired pneumonia of the right lower lobe. She is otherwise healthy with no long-term illness.",
+      "What is normal for Priya: she has had a mild fever around 37.6 C since admission, which is improving. Her heart rate is usually 80-90 per minute and SpO2 96% on room air. A temperature above 38.5 C with a fast heart rate or low blood pressure is a new change.",
+      "Medications: IV ceftriaxone and oral azithromycin, paracetamol for fever, IV fluids. A new high fever with a fast heart rate, fast breathing and falling blood pressure may mean sepsis, which needs urgent doctor review."
+    ],
+    "baseline": {"hr": 88, "spo2": 96, "sbp": 114, "rr": 18, "temp": 37.6},
+    "deteriorates_to": {"temp": 39.2, "hr": 124, "sbp": 94, "rr": 26},
+    "family": {"name": "Anita Shetty", "relation": "Mother"}
+  }
+]

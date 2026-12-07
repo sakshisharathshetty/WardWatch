@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · Home</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .hero { padding: 28px; background: linear-gradient(135deg, var(--brand-soft), var(--panel)); }
+  .hero h1 { font-size: 34px; }
+  .hero p { max-width: 780px; font-size: 15px; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stat .n { font-size: 32px; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .steps { grid-template-columns: repeat(4, 1fr); }
+  .step .num { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
+  .features { grid-template-columns: repeat(3, 1fr); }
+  .feature h3 { color: var(--brand); }
+  .stack span { display: inline-block; margin: 3px; }
+  .team { grid-template-columns: repeat(4, 1fr); }
+  .person { text-align: center; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin: 0 auto 6px; font-weight: 700; }
+  .example { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .example .panel { box-shadow: none; }
+  @media (max-width: 900px) { .stats, .steps, .features, .team, .example { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .stats, .steps, .features, .team, .example { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="grid">
+  <section class="panel hero">
+    <div class="muted small" style="font-weight:600;letter-spacing:.05em">COMMUNITY / SOCIETAL PROJECT · DEPT. OF CSE · SAHYADRI COLLEGE OF ENGINEERING &amp; MANAGEMENT · 2026–27</div>
+    <h1 style="margin-top:8px">WardWatch</h1>
+    <p><b>An agentic AI system for continuous patient vitals monitoring and context-aware clinical alerts.</b></p>
+    <p class="muted">In general wards, especially in understaffed public hospitals, vital signs are checked by hand every few hours and warning signs between checks are missed. Bedside monitors that do exist alarm on fixed thresholds that ignore who the patient is, so staff get too many alarms and start ignoring them (<i>alarm fatigue</i>). WardWatch watches every patient continuously and uses an AI agent that reads <b>that patient's own record</b> and <b>clinical guidelines</b> before deciding whether to alert anyone.</p>
+    <div class="row" style="margin-top:12px">
+      <a class="btn primary" href="/dashboard" style="text-decoration:none;background:var(--brand);color:#fff;border-color:var(--brand)">Open the dashboard</a>
+      <a class="btn" href="/simulator" style="text-decoration:none">Try the simulator</a>
+    </div>
+  </section>
+
+  <section class="grid stats">
+    <div class="panel stat"><div class="muted">Patients monitored</div><div class="n" id="cPatients">–</div></div>
+    <div class="panel stat"><div class="muted">Open alerts</div><div class="n" id="cAlerts">–</div></div>
+    <div class="panel stat"><div class="muted">AI decisions</div><div class="n" id="cDecisions">–</div></div>
+    <div class="panel stat"><div class="muted">Passages in ChromaDB</div><div class="n" id="cPassages">–</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>How it works</h2>
+    <div class="grid steps" style="margin-top:10px">
+      <div class="step"><div class="num">1</div><h3>Check vitals</h3><div class="muted">Every 2 s each bedside monitor sends heart rate, SpO₂, blood pressure, breathing rate and temperature. Readings inside the screening ranges need no AI call.</div></div>
+      <div class="step"><div class="num">2</div><h3>Retrieve context</h3><div class="muted">For an abnormal reading the agent searches ChromaDB for this patient's medical record and the relevant clinical guidelines (RAG).</div></div>
+      <div class="step"><div class="num">3</div><h3>Reason with Granite</h3><div class="muted">IBM Granite, running locally through Ollama, judges what the reading means <i>for this patient</i> and returns urgency, reason and action.</div></div>
+      <div class="step"><div class="num">4</div><h3>Decide &amp; alert</h3><div class="muted">Safety rules always win. LOW → keep watching, MEDIUM → nurse (escalates in 60 s), HIGH → nurse + doctor. A family update is drafted for staff approval.</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Same reading, different decision</h2>
+    <div class="example" style="margin-top:10px">
+      <div class="panel"><span class="pill low">Low · keep watching</span><h3 style="margin-top:8px">Ramesh, 68 · COPD · SpO₂ 90%</h3><div class="muted">90% is his documented usual level (target 88–92%). Not deterioration, so no alarm and no alarm fatigue.</div></div>
+      <div class="panel"><span class="pill high">High · nurse + doctor</span><h3 style="margin-top:8px">Lakshmi, 45 · after surgery, on morphine · SpO₂ 90%</h3><div class="muted">Her normal is 98%. With slow breathing on an opioid this may be respiratory depression: an emergency.</div></div>
+    </div>
+  </section>
+
+  <section class="grid features">
+    <div class="panel feature"><h3>Continuous monitoring</h3><div class="muted">Live vitals and trend graphs for every bed, updated over WebSockets.</div></div>
+    <div class="panel feature"><h3>Patient-aware AI</h3><div class="muted">Judges each reading against the patient's own baseline and history, not just fixed thresholds.</div></div>
+    <div class="panel feature"><h3>Explainable alerts</h3><div class="muted">Every alert shows why, what to do first, the passages used and who decided.</div></div>
+    <div class="panel feature"><h3>Tiered escalation</h3><div class="muted">Nurse first; unacknowledged MEDIUM alerts go to the doctor automatically.</div></div>
+    <div class="panel feature"><h3>Family updates</h3><div class="muted">Plain-language updates drafted for relatives and sent only after staff approve them.</div></div>
+    <div class="panel feature"><h3>Private &amp; safe</h3><div class="muted">The model runs on the local computer. Safety rules override the AI; backup rules keep working if the AI is down.</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Tech stack</h2>
+    <div class="stack" style="margin-top:6px">
+      <span class="chip">Python 3.10+</span><span class="chip">FastAPI + Uvicorn</span><span class="chip">WebSockets</span>
+      <span class="chip">LangGraph agent</span><span class="chip">ChromaDB (all-MiniLM-L6-v2)</span>
+      <span class="chip">IBM Granite 4.1 via Ollama</span><span class="chip">HTML · CSS · JS · SVG charts</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Team</h2>
+    <div class="grid team" style="margin-top:10px">
+      <div class="person"><div class="avatar">SP</div><b>Savi J Poonja A</b><div class="muted small">4SF25CS179</div></div>
+      <div class="person"><div class="avatar">JS</div><b>Jiya Shetty</b><div class="muted small">4SF25CS095</div></div>
+      <div class="person"><div class="avatar">SS</div><b>Sakshi S Shetty</b><div class="muted small">4SF25CS169</div></div>
+      <div class="person"><div class="avatar">SS</div><b>Saniha Shetty</b><div class="muted small">4SF25CS175</div></div>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:14px">Guide: <b>Mr. Srinivas</b>, Assistant Professor, Dept. of CSE</p>
+    <p class="muted small" style="text-align:center">Prototype for demonstration only · simulated vitals, fictional patients · not a medical device.</p>
+  </section>
+</main>
+<script src="/static/common.js"></script>
+<script>
+  function render() {
+    const c = WW.state.counts;
+    cPatients.textContent = c.patients;
+    cAlerts.textContent = WW.state.alerts.filter((a) => !a.resolved).length;
+    cDecisions.textContent = c.decisions;
+    cPassages.textContent = c.passages;
+  }
+  WW.on((t) => { if (["init", "alert", "agent_run", "patients"].includes(t)) render(); });
+  WW.init("/");
+</script>
+</body>
+</html>

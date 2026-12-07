@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · Patient</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .charts { display: grid; gap: 12px; }
+  .chartbox .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .chartbox .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chartbox .big.bad { color: var(--red); }
+  .kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); font-weight: 600; }
+  .run { border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 13px; }
+  .legend { font-size: 11px; color: var(--muted); display: flex; gap: 14px; }
+  .legend i { display: inline-block; width: 16px; height: 8px; vertical-align: middle; margin-right: 4px; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:12px">
+    <a href="/dashboard">← Dashboard</a>
+    <select id="pick" style="width:auto"></select>
+  </div>
+  <div class="layout">
+    <div class="grid">
+      <div class="panel" id="details"></div>
+      <div class="panel">
+        <h2>Medical record</h2>
+        <div class="muted small" style="margin-bottom:6px">As stored in ChromaDB (one passage per paragraph)</div>
+        <div id="record"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2 style="margin:0">Live vitals</h2>
+          <div class="legend"><span><i style="background:var(--range)"></i>normal range</span><span><i style="border-top:2px dashed var(--muted);height:0"></i>patient baseline</span></div>
+        </div>
+        <div class="charts" id="charts"></div>
+      </div>
+      <div class="panel">
+        <h2>Simulate</h2>
+        <div class="row" id="modes"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="checkBtn">Run AI check now</button>
+          <span class="muted small" id="checkMsg"></span>
+        </div>
+      </div>
+      <div class="panel"><h2>Alerts for this patient</h2><div id="alerts"></div></div>
+      <div class="panel"><h2>Recent AI decisions</h2><div id="runs"></div></div>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+  let pid = new URLSearchParams(location.search).get("id") || "P1";
+
+  function renderStatic() {
+    const p = WW.patient(pid) || WW.state.patients[0];
+    if (!p) return;
+    pid = p.id;
+    pick.innerHTML = WW.state.patients.map((x) => `<option value="${x.id}" ${x.id === pid ? "selected" : ""}>${WW.esc(x.bed)} · ${WW.esc(x.name)}</option>`).join("");
+    document.title = `WardWatch · ${p.name}`;
+    const b = p.baseline;
+    details.innerHTML = `
+      <div class="row"><h1 style="margin:0">${WW.esc(p.name)}</h1><span class="pill ${WW.state.status[pid]?.state}" id="statePill">${WW.state.status[pid]?.state}</span></div>
+      <div class="muted" style="margin:4px 0 10px">${WW.esc(p.bed)} · ${p.age} ${WW.esc(p.gender)}</div>
+      <div class="kv">
+        <div>Diagnosis</div><div>${WW.esc(p.diagnosis)}</div>
+        <div>Baseline</div><div>HR ${b.hr} · SpO₂ ${b.spo2}% · SBP ${b.sbp} · RR ${b.rr} · ${b.temp}°C</div>
+        <div>Family</div><div>${WW.esc(p.family?.name)} (${WW.esc(p.family?.relation)})</div>
+        <div>NEWS2</div><div id="news">–</div>
+        <div>AI note</div><div id="note"></div>
+      </div>`;
+    record.innerHTML = (p.history || []).map((t, i) => `<div class="passage patient_record"><div class="src">${WW.esc(p.name)} - record ${i + 1}</div>${WW.esc(t)}</div>`).join("") || `<div class="empty">No record.</div>`;
+    renderModes();
+    renderLive();
+    renderAlerts();
+  }
+
+  function renderModes() {
+    const p = WW.patient(pid);
+    modes.innerHTML = WW.state.modes.map((m) => `<button class="small ${p.mode === m.id ? "active" : ""}" data-mode="${m.id}">${m.label}</button>`).join("");
+  }
+
+  function renderLive() {
+    const p = WW.patient(pid); if (!p) return;
+    const h = WW.state.history[pid] || [];
+    const v = h[h.length - 1] || {};
+    const st = WW.state.status[pid] || {};
+    charts.innerHTML = WW.VITALS.map((k) => `
+      <div class="chartbox">
+        <div class="head"><span style="font-weight:600;color:${WW.COLORS[k]}">${WW.NAMES[k]}</span>
+          <span><span class="big ${WW.isBad(k, v[k]) ? "bad" : ""}">${WW.fmt(k, v[k])}</span> <span class="muted small">${WW.UNITS[k]}</span></span></div>
+        ${WW.chart(h, k, { height: 110, width: 800, points: 120, showAxis: true, baseline: p.baseline[k] })}
+      </div>`).join("");
+    const pill = document.getElementById("statePill");
+    if (pill) { pill.className = `pill ${st.state}`; pill.textContent = st.state; }
+    const n = document.getElementById("news"); if (n) n.textContent = st.news2 ?? "–";
+    const note = document.getElementById("note"); if (note) note.textContent = st.note || "";
+  }
+
+  function renderAlerts() {
+    WW.renderAlerts(document.getElementById("alerts"), WW.state.alerts.filter((a) => a.patient_id === pid));
+    const rs = WW.state.runs.filter((r) => r.patient_id === pid).slice(0, 10);
+    runs.innerHTML = rs.length ? rs.map((r) => `<div class="run">
+        <div class="row"><span class="pill ${r.decision?.urgency || "low"}">${r.decision?.urgency || "normal"}</span>
+          <span class="muted small">${WW.time(r.t)}${r.manual ? " · manual" : ""} · ${WW.esc(r.decision?.decided_by || "no AI call")}</span>
+          <span class="spacer"></span><a class="small" href="/agent?run=${r.id}">details →</a></div>
+        <div style="margin-top:4px">${WW.esc(r.decision ? r.decision.reason : "All vitals inside screening ranges.")}</div>
+      </div>`).join("") : `<div class="empty">No AI decisions yet.</div>`;
+  }
+
+  pick.onchange = () => { pid = pick.value; history.replaceState(null, "", `/patient?id=${pid}`); renderStatic(); };
+  modes.onclick = async (e) => {
+    const b = e.target.closest("[data-mode]"); if (!b) return;
+    try { await WW.api(`/api/patients/${pid}/mode`, { mode: b.dataset.mode }); } catch (err) { WW.toast(err.message); }
+  };
+  checkBtn.onclick = async () => {
+    checkBtn.disabled = true; checkMsg.textContent = "Agent running…";
+    try {
+      const r = await WW.api(`/api/patients/${pid}/check`, {});
+      checkMsg.textContent = r.decision ? `${r.decision.urgency.toUpperCase()} — ${r.decision.decided_by}` : "All vitals in range — no AI call needed.";
+    } catch (err) { checkMsg.textContent = err.message; }
+    checkBtn.disabled = false;
+  };
+
+  WW.on((t, d) => {
+    if (t === "init" || t === "patients") return renderStatic();
+    if (t === "vitals" || t === "status" || t === "settings") renderLive();
+    if (t === "mode") renderModes();
+    if (t === "alert" || t === "agent_run" || t === "family") renderAlerts();
+  });
+  WW.init("/dashboard");
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · Admin</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .form .w2 { grid-column: span 2; } .form .w4 { grid-column: span 4; }
+  .ranges td input { width: 90px; }
+  pre { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12.5px; max-height: 420px; overflow: auto; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .form { grid-template-columns: 1fr 1fr; } .form .w4 { grid-column: span 2; } }
+</style>
+</head>
+<body>
+<main class="grid">
+  <h1 style="margin:0">Admin</h1>
+  <div class="two">
+    <div class="panel">
+      <h2>Screening ranges</h2>
+      <div class="muted small" style="margin-bottom:8px">Readings outside these ranges are sent to the AI agent. Safety rules (SpO₂ &lt; 85, RR &lt; 8 or &gt; 30, SBP &lt; 90, HR &gt; 130, Temp &gt; 39.5) always force HIGH.</div>
+      <table class="ranges"><thead><tr><th>Vital</th><th>Low</th><th>High</th><th></th></tr></thead><tbody id="ranges"></tbody></table>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveRanges">Save ranges</button><button id="resetRanges">Reset to defaults</button></div>
+    </div>
+    <div class="panel">
+      <h2>AI model</h2>
+      <div class="muted small" style="margin-bottom:8px">Ollama model used by the reason step. Pull a model first with <span class="mono">ollama pull &lt;name&gt;</span>.</div>
+      <label>Model name</label>
+      <div class="row"><input id="model" style="flex:1"><button class="primary" id="saveModel">Use model</button></div>
+      <div id="modelInfo" class="small" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Add a patient</h2>
+    <div class="muted small" style="margin-bottom:10px">The history is split into paragraphs and added to ChromaDB immediately, so the agent can use it.</div>
+    <form class="form" id="addForm">
+      <div class="w2"><label>Name</label><input name="name" required></div>
+      <div><label>Age</label><input name="age" type="number" min="0" max="120" required></div>
+      <div><label>Gender</label><select name="gender"><option>F</option><option>M</option><option>Other</option></select></div>
+      <div><label>Bed</label><input name="bed" required placeholder="Bed 5"></div>
+      <div class="w2"><label>Diagnosis</label><input name="diagnosis" required></div>
+      <div></div>
+      <div class="w4"><label>Medical history (blank line between paragraphs: condition, what is normal for them, medications)</label><textarea name="history" rows="5"></textarea></div>
+      <div><label>Baseline HR</label><input name="hr" type="number" value="80" required></div>
+      <div><label>Baseline SpO₂</label><input name="spo2" type="number" value="97" required></div>
+      <div><label>Baseline systolic BP</label><input name="sbp" type="number" value="120" required></div>
+      <div><label>Baseline breathing rate</label><input name="rr" type="number" value="16" required></div>
+      <div><label>Baseline temp (°C)</label><input name="temp" type="number" step="0.1" value="37.0" required></div>
+      <div><label>Family member name</label><input name="fname"></div>
+      <div><label>Relation</label><input name="frel" placeholder="Son"></div>
+      <div></div>
+      <div class="w4"><button class="primary" type="submit">Add patient</button> <span id="addMsg" class="muted small"></span></div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Guideline files</h2>
+    <div class="muted small" style="margin-bottom:8px">From <span class="mono">data/guidelines/</span>. Each <span class="mono">## section</span> is one passage in ChromaDB.</div>
+    <div class="row" id="gtabs"></div>
+    <pre id="gtext"></pre>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+  const DEFAULTS = { hr: [50, 100], spo2: [94, 100], sbp: [100, 200], rr: [10, 22], temp: [36.0, 38.0] };
+  let gsel = null;
+
+  function renderRanges(src) {
+    ranges.innerHTML = WW.VITALS.map((k) => `<tr><td>${WW.NAMES[k]}</td>
+      <td><input type="number" step="${k === "temp" ? 0.1 : 1}" data-k="${k}" data-i="0" value="${src[k][0]}"></td>
+      <td><input type="number" step="${k === "temp" ? 0.1 : 1}" data-k="${k}" data-i="1" value="${src[k][1]}"></td>
+      <td class="muted">${WW.UNITS[k]}</td></tr>`).join("");
+  }
+  function renderModel() {
+    const m = WW.state.model;
+    if (document.activeElement !== model) model.value = WW.state.settings.model;
+    modelInfo.innerHTML = !m.ollama
+      ? `<span class="chip warn">Ollama is not running</span> <span class="muted">Open the Ollama app; until then WardWatch uses the backup rules.</span>`
+      : m.available
+        ? `<span class="chip ok">${WW.esc(m.model)} is ready</span>`
+        : `<span class="chip warn">${WW.esc(m.model)} is not pulled</span> <span class="muted">Run <span class="mono">ollama pull ${WW.esc(m.model)}</span></span>`;
+    if (m.installed?.length) modelInfo.innerHTML += `<div class="muted" style="margin-top:6px">Installed: ${m.installed.map((n) => `<a href="#" data-m="${WW.esc(n)}">${WW.esc(n)}</a>`).join(", ")}</div>`;
+  }
+  function renderGuides() {
+    const g = WW.state.guidelines, names = Object.keys(g);
+    gsel ||= names[0];
+    gtabs.innerHTML = names.map((n) => `<button class="small ${n === gsel ? "active" : ""}" data-g="${n}">${n}</button>`).join("");
+    gtext.textContent = g[gsel] || "";
+  }
+
+  saveRanges.onclick = async () => {
+    const screen = {};
+    ranges.querySelectorAll("input").forEach((i) => { (screen[i.dataset.k] ||= [0, 0])[+i.dataset.i] = Number(i.value); });
+    for (const k in screen) if (!(screen[k][0] < screen[k][1])) return WW.toast(`${WW.NAMES[k]}: low must be below high`);
+    await WW.api("/api/settings", { screen }); WW.toast("Screening ranges saved");
+  };
+  resetRanges.onclick = () => renderRanges(DEFAULTS);
+  saveModel.onclick = async () => { await WW.api("/api/settings", { model: model.value }); WW.toast(`Model set to ${model.value}`); };
+  modelInfo.onclick = (e) => { const a = e.target.closest("[data-m]"); if (a) { e.preventDefault(); model.value = a.dataset.m; } };
+  gtabs.onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) { gsel = b.dataset.g; renderGuides(); } };
+
+  addForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(addForm));
+    const body = {
+      name: f.name, age: Number(f.age), gender: f.gender, bed: f.bed, diagnosis: f.diagnosis, history: f.history,
+      baseline: { hr: +f.hr, spo2: +f.spo2, sbp: +f.sbp, rr: +f.rr, temp: +f.temp },
+      family: { name: f.fname || "Family member", relation: f.frel || "" },
+    };
+    addMsg.textContent = "Adding to ChromaDB…";
+    try {
+      const p = await WW.api("/api/patients", body);
+      addMsg.innerHTML = `Added ${WW.esc(p.name)} as ${p.id}. <a href="/patient?id=${p.id}">Open patient page →</a>`;
+      addForm.reset();
+    } catch (err) { addMsg.textContent = err.message; }
+  };
+
+  WW.on((t) => {
+    if (t === "init") { renderRanges(WW.state.settings.screen); renderModel(); renderGuides(); }
+    if (t === "model" || t === "settings") renderModel();
+  });
+  WW.init("/admin");
+</script>
+</body>
+</html>

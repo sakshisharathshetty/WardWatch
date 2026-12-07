@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · AI Agent</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .graph { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+  .node { border: 2px solid var(--border); border-radius: 12px; padding: 12px; background: var(--panel-2); transition: all .35s; min-height: 120px; }
+  .node .t { font-family: var(--mono); font-weight: 700; }
+  .node .ms { font-size: 11px; color: var(--muted); }
+  .node .n { font-size: 12.5px; margin-top: 6px; }
+  .node.lit { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
+  .node.skip { opacity: .45; }
+  .arrow { display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  .runlist { max-height: 640px; overflow: auto; }
+  .ritem { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+  .ritem:hover { background: var(--panel-2); }
+  .ritem.sel { border-color: var(--brand); background: var(--brand-soft); }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; font-family: var(--mono); max-height: 360px; overflow: auto; margin: 6px 0 0; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 13px; }
+  .kv > div:nth-child(odd) { color: var(--muted); font-weight: 600; }
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; }
+    .graph { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); height: 28px; }
+  }
+</style>
+</head>
+<body>
+<main class="grid">
+  <div class="panel">
+    <div class="panel-title">
+      <div><h1 style="margin:0">AI Agent</h1><div class="muted">LangGraph agent: each abnormal reading runs through these 4 steps.</div></div>
+      <div class="row">
+        <select id="runPatient" style="width:auto"></select>
+        <button class="primary" id="runNow">Run agent now</button>
+      </div>
+    </div>
+    <div class="graph" id="graph"></div>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Runs</h2>
+      <div class="runlist" id="runlist"></div>
+    </div>
+    <div class="grid">
+      <div class="panel" id="detail"><div class="empty">No agent runs yet. Trigger a spike on the Simulator, or press "Run agent now".</div></div>
+      <div class="panel">
+        <h2>Ask the knowledge base</h2>
+        <div class="muted small" style="margin-bottom:8px">Search ChromaDB the same way the agent does (semantic search with all-MiniLM-L6-v2 embeddings).</div>
+        <div class="row">
+          <select id="kbPatient" style="width:auto"></select>
+          <input id="kbQ" placeholder="e.g. what should the nurse do if breathing is slow on morphine?" style="flex:1;min-width:220px">
+          <button id="kbBtn">Search</button>
+        </div>
+        <div id="kbOut" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+  const STEPS = [
+    ["check_vitals", "Compare the reading with the screening ranges"],
+    ["retrieve_context", "Search ChromaDB: patient record + guidelines"],
+    ["reason", "Ask IBM Granite (Ollama) what it means for this patient"],
+    ["decide", "Apply safety rules, choose who to notify"],
+  ];
+  let selected = Number(new URLSearchParams(location.search).get("run")) || null;
+  let animTimer = [];
+
+  function drawGraph(run, animate) {
+    animTimer.forEach(clearTimeout); animTimer = [];
+    graph.innerHTML = STEPS.map(([id, desc], i) => {
+      const tr = run?.trace?.find((t) => t.step === id);
+      return (i ? `<div class="arrow">→</div>` : "") + `<div class="node ${run && !tr ? "skip" : ""}" data-step="${id}">
+        <div class="t">${i + 1}. ${id}</div><div class="ms">${tr ? tr.ms + " ms" : run ? "skipped" : ""}</div>
+        <div class="n">${WW.esc(tr ? tr.note : desc)}</div></div>`;
+    }).join("");
+    if (!run) return;
+    const nodes = [...graph.querySelectorAll(".node")].filter((n) => !n.classList.contains("skip"));
+    nodes.forEach((n, i) => {
+      if (animate) animTimer.push(setTimeout(() => n.classList.add("lit"), 450 * i + 100));
+      else n.classList.add("lit");
+    });
+  }
+
+  function renderList() {
+    const runs = WW.state.runs;
+    runlist.innerHTML = runs.length ? runs.map((r) => `
+      <div class="ritem ${r.id === selected ? "sel" : ""}" data-id="${r.id}">
+        <div class="row"><span class="pill ${r.decision?.urgency || "low"}">${r.decision?.urgency || "normal"}</span>
+          <b>${WW.esc(r.bed)} · ${WW.esc(r.patient_name)}</b></div>
+        <div class="muted small">#${r.id} · ${WW.time(r.t)}${r.manual ? " · manual" : ""} · ${WW.esc(r.decision?.decided_by || "no AI call")}</div>
+      </div>`).join("") : `<div class="empty">No runs yet.</div>`;
+  }
+
+  function renderDetail(animate) {
+    const r = WW.state.runs.find((x) => x.id === selected) || WW.state.runs[0];
+    drawGraph(r, animate);
+    if (!r) return;
+    selected = r.id;
+    const d = r.decision;
+    const v = r.vitals;
+    detail.innerHTML = `
+      <div class="panel-title"><h2 style="margin:0">Run #${r.id} · ${WW.esc(r.bed)} · ${WW.esc(r.patient_name)}</h2><span class="muted small">${WW.time(r.t)}</span></div>
+      <div class="kv">
+        <div>Reading</div><div>${WW.VITALS.map((k) => `<span style="${WW.isBad(k, v[k]) ? "color:var(--red);font-weight:700" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}${WW.UNITS[k]}</span>`).join(" · ")}</div>
+        <div>Findings</div><div>${r.findings.length ? r.findings.map((f) => WW.esc(f.text)).join("; ") : "None — graph ended after check_vitals."}</div>
+        ${d ? `
+        <div>Decision</div><div><span class="pill ${d.urgency}">${d.urgency}</span> ${d.ai_urgency ? `<span class="muted small">(AI said ${d.ai_urgency}, safety rules raised it)</span>` : ""}</div>
+        <div>Why</div><div>${WW.esc(d.reason)}</div>
+        <div>Do first</div><div>${WW.esc(d.action)}</div>
+        <div>Notify</div><div>${d.notify.length ? d.notify.join(" + ") : "Nobody — keep watching"}</div>
+        <div>Decided by</div><div><b>${WW.esc(d.decided_by)}</b>${d.model ? ` (${WW.esc(d.model)})` : ""}</div>` : ""}
+      </div>
+      ${r.context?.length ? `<h3 style="margin-top:14px">Passages retrieved from ChromaDB</h3>${WW.passages(r.context)}` : ""}
+      ${r.prompt ? `<details style="margin-top:10px"><summary><b>Prompt sent to Granite</b></summary><pre>${WW.esc(r.prompt)}</pre></details>` : ""}
+      ${r.raw ? `<details open style="margin-top:6px"><summary><b>Granite's raw answer</b></summary><pre>${WW.esc(r.raw)}</pre></details>` : ""}`;
+  }
+
+  function renderPickers() {
+    const opts = WW.state.patients.map((p) => `<option value="${p.id}">${WW.esc(p.bed)} · ${WW.esc(p.name)}</option>`).join("");
+    runPatient.innerHTML = opts;
+    kbPatient.innerHTML = `<option value="">Guidelines only</option>` + opts;
+  }
+
+  runlist.onclick = (e) => {
+    const it = e.target.closest(".ritem"); if (!it) return;
+    selected = Number(it.dataset.id);
+    history.replaceState(null, "", `/agent?run=${selected}`);
+    renderList(); renderDetail(true);
+  };
+  runNow.onclick = async () => {
+    runNow.disabled = true; runNow.textContent = "Running…";
+    try {
+      const r = await WW.api(`/api/patients/${runPatient.value}/check`, {});
+      if (r.id) { selected = r.id; renderList(); renderDetail(true); }
+    } catch (e) { WW.toast(e.message); }
+    runNow.disabled = false; runNow.textContent = "Run agent now";
+  };
+  async function search() {
+    const q = kbQ.value.trim(); if (!q) return;
+    kbOut.innerHTML = `<div class="muted">Searching…</div>`;
+    try {
+      const res = await WW.api("/api/search", { question: q, patient_id: kbPatient.value || null });
+      kbOut.innerHTML = res.length ? WW.passages(res) : `<div class="empty">Nothing found.</div>`;
+    } catch (e) { kbOut.innerHTML = `<div class="empty">${WW.esc(e.message)}</div>`; }
+  }
+  kbBtn.onclick = search;
+  kbQ.onkeydown = (e) => { if (e.key === "Enter") search(); };
+
+  WW.on((t, d) => {
+    if (t === "init") { renderPickers(); renderList(); renderDetail(false); }
+    if (t === "patients") renderPickers();
+    if (t === "agent_run") {
+      // follow the newest run unless the user picked an older one
+      const follow = !selected || selected === WW.state.runs[1]?.id;
+      if (follow) selected = d.id;
+      renderList();
+      if (follow) renderDetail(true);
+    }
+  });
+  WW.init("/agent");
+</script>
+</body>
+</html>
