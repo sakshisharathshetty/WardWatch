@@ -6,121 +6,93 @@
 <title>WardWatch · Overview</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: center; padding: 36px 32px;
-          background: radial-gradient(1200px 400px at 0% 0%, var(--brand-soft), transparent 60%), var(--panel); }
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em;
-             text-transform: uppercase; color: var(--brand); }
-  .eyebrow .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: pulse 2s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-  .hero h1 { font-size: 40px; line-height: 1.1; margin: 12px 0; letter-spacing: -.02em; }
-  .hero h1 span { color: var(--brand); }
-  .hero p { font-size: 16px; color: var(--muted); max-width: 560px; margin: 0 0 20px; }
-  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
-  .cta a { text-decoration: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; border: 1px solid var(--border); color: var(--text); background: var(--panel); }
-  .cta a.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  :root[data-theme="dark"] .cta a.primary { color: #06201e; }
+  main { max-width: 1040px; }
+  .intro { padding: 12px 0 8px; }
+  .intro h1 { font-size: 34px; letter-spacing: -0.025em; margin-bottom: 10px; }
+  .intro p { font-size: 16px; color: var(--muted); max-width: 620px; margin: 0 0 22px; }
 
-  .ward { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-  .ward .wh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; }
-  .wrow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px;
-          background: var(--panel); border: 1px solid var(--border); margin-bottom: 6px; text-decoration: none; color: var(--text); }
-  .wrow:hover { border-color: var(--brand); }
-  .wrow .nm { font-weight: 600; }
-  .wrow .dx { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wrow .vals { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .wrow .vals b { color: var(--text); }
-  .wrow .vals b.bad { color: var(--red); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stat { padding: 18px 20px; }
+  .stat + .stat { border-left: 1px solid var(--border); }
+  .stat .lbl { color: var(--muted); font-size: 13px; }
+  .stat .n { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
-  .kpis { grid-template-columns: repeat(4, 1fr); }
-  .kpi .lbl { color: var(--muted); font-size: 13px; font-weight: 600; }
-  .kpi .n { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
-  .kpi .sub { font-size: 12px; color: var(--muted); }
+  .bedrow { display: grid; grid-template-columns: 1.4fr repeat(3, 90px) 110px; gap: 12px; align-items: center;
+            padding: 14px 4px; border-top: 1px solid var(--border); color: var(--text); }
+  .bedrow:hover { background: var(--panel-2); text-decoration: none; }
+  .bedrow.head { color: var(--muted); font-size: 12px; padding-top: 0; border-top: 0; }
+  .bedrow.head:hover { background: none; }
+  .bedrow .nm { font-weight: 600; }
+  .bedrow .dx { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bedrow .num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .bedrow .num.bad { color: var(--red); font-weight: 600; }
+  .bedrow .st { text-align: right; }
 
-  .section-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  .section-h p { margin: 0; color: var(--muted); }
-  .steps { grid-template-columns: repeat(4, 1fr); counter-reset: s; }
-  .step { position: relative; padding-top: 6px; }
-  .step .num { width: 32px; height: 32px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 800; margin-bottom: 10px; }
-  .step p { margin: 0; color: var(--muted); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .step .n { font-size: 12px; font-weight: 600; color: var(--brand); margin-bottom: 6px; }
+  .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
 
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .case { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--panel-2); }
-  .case .reading { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 8px 0 2px; }
-  .case p { margin: 6px 0 0; color: var(--muted); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .case { padding: 18px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+  .case .r { font-size: 22px; font-weight: 600; margin: 10px 0 2px; }
+  .case p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
 
-  .features { grid-template-columns: repeat(3, 1fr); }
-  .feature .ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); margin-bottom: 10px; }
-  .feature p { margin: 0; color: var(--muted); }
+  footer { text-align: center; color: var(--faint); font-size: 12px; padding: 4px 0; }
 
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 0 4px; }
-
-  @media (max-width: 1000px) { .hero { grid-template-columns: 1fr; } .steps, .features, .kpis { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 600px) { .hero { padding: 24px 18px; } .hero h1 { font-size: 30px; } .steps, .features, .kpis, .compare { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) {
+    .intro h1 { font-size: 26px; }
+    .steps, .compare { grid-template-columns: 1fr 1fr; }
+    .bedrow { grid-template-columns: 1fr 70px 100px; }
+    .bedrow .hide-sm { display: none; }
+  }
+  @media (max-width: 520px) {
+    .steps, .compare, .stats { grid-template-columns: 1fr; }
+    .stat + .stat { border-left: 0; border-top: 1px solid var(--border); }
+  }
 </style>
 </head>
 <body>
 <main class="grid">
-  <section class="panel hero">
-    <div>
-      <div class="eyebrow"><span class="pulse"></span>Continuous ward monitoring</div>
-      <h1>Catch deterioration early.<br><span>Alert only when it matters.</span></h1>
-      <p>WardWatch monitors every patient's vital signs around the clock. An on-premise AI judges each abnormal reading against the patient's own history and clinical guidelines, then alerts the right person with a clear reason and first action.</p>
-      <div class="cta">
-        <a class="primary" href="/dashboard">Open ward dashboard</a>
-        <a href="/agent">See how the AI decides</a>
-      </div>
-    </div>
-    <div class="ward">
-      <div class="wh"><span>Ward status</span><span class="muted small" id="wardSummary"></span></div>
-      <div id="wardList"></div>
+  <section class="intro">
+    <h1>Every patient, watched continuously.</h1>
+    <p>WardWatch reads each patient's vital signs every few seconds. When something changes, an AI on this computer checks it against the patient's own history and alerts the right person only when it matters.</p>
+    <div class="row">
+      <a class="btn primary" href="/dashboard">Open dashboard</a>
+      <a class="btn" href="/simulator">Run a scenario</a>
     </div>
   </section>
 
-  <section class="grid kpis">
-    <div class="panel kpi"><div class="lbl">Patients monitored</div><div class="n" id="cPatients">–</div><div class="sub">live, every few seconds</div></div>
-    <div class="panel kpi"><div class="lbl">Open alerts</div><div class="n" id="cAlerts">–</div><div class="sub" id="cAlertsSub">&nbsp;</div></div>
-    <div class="panel kpi"><div class="lbl">AI decisions</div><div class="n" id="cDecisions">–</div><div class="sub">since start-up</div></div>
-    <div class="panel kpi"><div class="lbl">Knowledge passages</div><div class="n" id="cPassages">–</div><div class="sub">patient records &amp; guidelines</div></div>
+  <section class="panel stats" style="padding:0">
+    <div class="stat"><div class="lbl">Patients</div><div class="n" id="cPatients">–</div></div>
+    <div class="stat"><div class="lbl">Open alerts</div><div class="n" id="cAlerts">–</div></div>
+    <div class="stat"><div class="lbl">AI decisions</div><div class="n" id="cDecisions">–</div></div>
   </section>
 
   <section class="panel">
-    <div class="section-h"><h2 style="margin:0">How WardWatch decides</h2><p>Every abnormal reading goes through four steps in seconds.</p></div>
-    <div class="grid steps">
-      <div class="step"><div class="num">1</div><h3>Screen vitals</h3><p>Heart rate, SpO₂, blood pressure, breathing rate and temperature are checked continuously. Normal readings need no further action.</p></div>
-      <div class="step"><div class="num">2</div><h3>Pull context</h3><p>For an abnormal reading, the patient's own record and the relevant clinical guidance are retrieved.</p></div>
-      <div class="step"><div class="num">3</div><h3>Clinical reasoning</h3><p>The on-premise AI judges what the reading means for this specific patient and suggests the first action.</p></div>
-      <div class="step"><div class="num">4</div><h3>Notify the right person</h3><p>Safety rules always apply. Nurse for a concern, nurse and doctor for an emergency, with automatic escalation.</p></div>
+    <div class="panel-title"><h2 style="margin:0">Ward</h2><span class="muted small" id="wardSummary"></span></div>
+    <div class="bedrow head"><div>Patient</div><div class="hide-sm">Heart rate</div><div>SpO₂</div><div class="hide-sm">BP</div><div class="st">Status</div></div>
+    <div id="wardList"></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-bottom:16px">How it works</h2>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>Monitor</h3><p>Five vital signs are read for every bed, every few seconds.</p></div>
+      <div class="step"><div class="n">02</div><h3>Look up</h3><p>An unusual reading pulls up the patient's record and clinical guidance.</p></div>
+      <div class="step"><div class="n">03</div><h3>Judge</h3><p>The AI decides what the reading means for this particular patient.</p></div>
+      <div class="step"><div class="n">04</div><h3>Alert</h3><p>The nurse, or nurse and doctor, are told why and what to do first.</p></div>
     </div>
   </section>
 
   <section class="panel">
-    <div class="section-h"><h2 style="margin:0">Same reading, different decision</h2><p>Fewer false alarms, faster response to real ones.</p></div>
+    <h2 style="margin-bottom:16px">Same reading, different decision</h2>
     <div class="compare">
-      <div class="case">
-        <span class="pill low">Keep watching</span>
-        <div class="reading">SpO₂ 90%</div>
-        <b>68-year-old with COPD</b>
-        <p>90% is within his documented usual range of 88–92%. No alarm is raised and staff are not interrupted.</p>
-      </div>
-      <div class="case">
-        <span class="pill high">Nurse + doctor now</span>
-        <div class="reading">SpO₂ 90%</div>
-        <b>45-year-old after surgery, on morphine</b>
-        <p>Her usual level is 98%. With slowing breathing on an opioid, this may be respiratory depression: an emergency.</p>
-      </div>
+      <div class="case"><span class="pill low">Keep watching</span><div class="r">SpO₂ 90%</div><b>68, COPD</b><p>This is his usual level. No alarm, no interruption for staff.</p></div>
+      <div class="case"><span class="pill high">Nurse and doctor now</span><div class="r">SpO₂ 90%</div><b>45, after surgery, on morphine</b><p>Her usual level is 98%. With slow breathing, this is an emergency.</p></div>
     </div>
   </section>
 
-  <section class="grid features">
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></div><h3>Real-time monitoring</h3><p>Live vitals and trends for every bed on one screen.</p></div>
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><h3>Patient-specific judgement</h3><p>Readings are compared with each patient's own baseline, not just fixed thresholds.</p></div>
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div><h3>Explainable alerts</h3><p>Every alert states why, what to do first, the evidence used and who decided.</p></div>
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 9l6-6 6 6"/><path d="M5 21h14"/></svg></div><h3>Tiered escalation</h3><p>Unacknowledged alerts are escalated to the doctor automatically.</p></div>
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Family updates</h3><p>Plain-language updates for relatives, sent only after staff approval.</p></div>
-    <div class="panel feature"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Private by design</h3><p>The AI runs on the hospital's own computer. Patient data never leaves the premises.</p></div>
-  </section>
-
-  <footer>WardWatch · Demonstration environment with simulated patients. Not a medical device.</footer>
+  <footer>Demonstration with simulated patients · Not a medical device</footer>
 </main>
 <script src="/static/common.js"></script>
 <script>
@@ -128,21 +100,18 @@
     const s = WW.state, open = s.alerts.filter((a) => !a.resolved);
     cPatients.textContent = s.patients.length;
     cAlerts.textContent = open.length;
-    const hi = open.filter((a) => a.urgency === "high").length;
-    cAlertsSub.textContent = open.length ? `${hi} high · ${open.length - hi} medium` : "all clear";
-    cAlerts.style.color = hi ? "var(--red)" : open.length ? "var(--orange)" : "";
+    cAlerts.style.color = open.some((a) => a.urgency === "high") ? "var(--red)" : open.length ? "var(--orange)" : "";
     cDecisions.textContent = s.counts.decisions;
-    cPassages.textContent = s.counts.passages;
   }
   function renderWard() {
     const s = WW.state;
     wardList.innerHTML = s.patients.map((p) => {
       const st = s.status[p.id] || {}, v = WW.latest(p.id);
-      const val = (k, lbl, u) => `${lbl} <b class="${v && WW.isBad(k, v[k]) ? "bad" : ""}">${v ? WW.fmt(k, v[k]) : "–"}</b>${u}`;
-      return `<a class="wrow" href="/patient?id=${p.id}">
-        <div style="min-width:0"><div class="nm">${WW.esc(p.bed)} · ${WW.esc(p.name)}</div><div class="dx">${WW.esc(p.diagnosis)}</div></div>
-        <div class="vals">${val("spo2", "SpO₂", "%")} · ${val("hr", "HR", "")}</div>
-        <span class="pill ${st.state}">${st.state || "–"}</span></a>`;
+      const num = (k, cls = "") => `<div class="num ${cls} ${v && WW.isBad(k, v[k]) ? "bad" : ""}">${v ? WW.fmt(k, v[k]) : "–"}${k === "spo2" ? "%" : ""}</div>`;
+      return `<a class="bedrow" href="/patient?id=${p.id}">
+        <div style="min-width:0"><div class="nm">${WW.esc(p.name)} <span class="muted" style="font-weight:400">· ${WW.esc(p.bed)}</span></div><div class="dx">${WW.esc(p.diagnosis)}</div></div>
+        ${num("hr", "hide-sm")}${num("spo2")}${num("sbp", "hide-sm")}
+        <div class="st"><span class="pill ${st.state}">${st.state || "–"}</span></div></a>`;
     }).join("");
     const c = (k) => s.patients.filter((p) => s.status[p.id]?.state === k).length;
     wardSummary.textContent = `${c("Stable")} stable · ${c("Watching")} watching · ${c("Alert")} alert`;

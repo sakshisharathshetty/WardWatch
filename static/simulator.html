@@ -6,20 +6,21 @@
 <title>WardWatch · Simulator</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .controls { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 20px; align-items: end; }
-  .slider .val { font-weight: 700; color: var(--brand); }
-  .prow { display: grid; grid-template-columns: 220px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center; }
-  .prow:last-child { border-bottom: 0; }
-  .live { font-family: var(--mono); font-size: 12.5px; margin-top: 4px; }
-  .live .bad { color: var(--red); font-weight: 700; }
+  .controls { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 28px; align-items: end; }
+  .slider .val { font-weight: 600; color: var(--text); }
+  .prow { display: grid; grid-template-columns: 240px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); align-items: center; }
+  .prow:first-child { border-top: 0; padding-top: 0; }
+  .live { font-size: 12.5px; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .live .bad { color: var(--red); font-weight: 600; }
   @media (max-width: 900px) { .controls { grid-template-columns: 1fr; } .prow { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main class="grid">
+  <div class="page-head" style="margin-bottom:0">
+    <div><h1>Simulator</h1><p>Play out a scenario for any patient and watch how WardWatch responds.</p></div>
+  </div>
   <div class="panel">
-    <h1>Simulator</h1>
-    <p class="muted" style="margin-top:0">Simulated bedside monitors. Each vital drifts towards a target with small random noise. Use the buttons to make a patient deteriorate slowly or to trigger a sudden spike.</p>
     <div class="controls">
       <button id="runBtn" class="primary" style="min-width:120px">Pause</button>
       <div class="slider"><label>Reading interval: <span class="val" id="tickVal"></span> s</label><input type="range" id="tick" min="0.5" max="10" step="0.5"></div>
@@ -27,7 +28,7 @@
       <div class="slider"><label>Escalation time: <span class="val" id="escVal"></span> s</label><input type="range" id="esc" min="10" max="300" step="5"></div>
     </div>
   </div>
-  <div class="panel"><h2>Patients</h2><div id="rows"></div></div>
+  <div class="panel"><h2 style="margin-bottom:14px">Scenarios</h2><div id="rows"></div></div>
   <div class="panel">
     <div class="panel-title"><h2 style="margin:0">Live readings</h2><span class="muted small">newest first · out-of-range values in red</span></div>
     <div class="scroll"><table><thead><tr><th>Time</th><th>Bed</th><th>Patient</th><th>HR</th><th>SpO₂</th><th>SBP</th><th>RR</th><th>Temp</th><th>Mode</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -39,7 +40,7 @@
 
   function renderControls() {
     const s = WW.state.settings;
-    runBtn.textContent = s.running ? "⏸ Pause" : "▶ Resume";
+    runBtn.textContent = s.running ? "Pause" : "Resume";
     for (const [id, key] of [["tick", "tick"], ["cool", "agent_cooldown"], ["esc", "escalate_after"]]) {
       const el = document.getElementById(id);
       if (document.activeElement !== el) el.value = s[key];
@@ -58,7 +59,7 @@
     for (const p of WW.state.patients) {
       const v = WW.latest(p.id), el = document.getElementById(`live-${p.id}`);
       if (!el || !v) continue;
-      el.innerHTML = WW.VITALS.map((k) => `<span class="${WW.isBad(k, v[k]) ? "bad" : ""}">${k.toUpperCase()} ${WW.fmt(k, v[k])}</span>`).join(" · ");
+      el.innerHTML = WW.VITALS.map((k) => `<span class="${WW.isBad(k, v[k]) ? "bad" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}</span>`).join(" · ");
     }
   }
   function addFeed(batch) {

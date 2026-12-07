@@ -6,13 +6,14 @@
 <title>WardWatch · Patient</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
-  .charts { display: grid; gap: 12px; }
-  .chartbox .head { display: flex; justify-content: space-between; align-items: baseline; }
-  .chartbox .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  .charts { display: grid; gap: 18px; }
+  .chartbox .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+  .chartbox .head > span:first-child { font-weight: 500; color: var(--muted); }
+  .chartbox .big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .chartbox .big.bad { color: var(--red); }
-  .kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; font-size: 13px; }
-  .kv div:nth-child(odd) { color: var(--muted); font-weight: 600; }
+  .kv { display: grid; grid-template-columns: 84px 1fr; gap: 8px 10px; font-size: 13.5px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
   .run { border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 13px; }
   .legend { font-size: 11px; color: var(--muted); display: flex; gap: 14px; }
   .legend i { display: inline-block; width: 16px; height: 8px; vertical-align: middle; margin-right: 4px; }
@@ -43,10 +44,10 @@
         <div class="charts" id="charts"></div>
       </div>
       <div class="panel">
-        <h2>Simulate</h2>
+        <h2 style="margin-bottom:12px">Simulate</h2>
         <div class="row" id="modes"></div>
         <div class="row" style="margin-top:10px">
-          <button class="primary" id="checkBtn">Run AI check now</button>
+          <button class="primary" id="checkBtn">Run AI check</button>
           <span class="muted small" id="checkMsg"></span>
         </div>
       </div>
@@ -94,7 +95,7 @@
     const st = WW.state.status[pid] || {};
     charts.innerHTML = WW.VITALS.map((k) => `
       <div class="chartbox">
-        <div class="head"><span style="font-weight:600;color:${WW.COLORS[k]}">${WW.NAMES[k]}</span>
+        <div class="head"><span>${WW.NAMES[k]}</span>
           <span><span class="big ${WW.isBad(k, v[k]) ? "bad" : ""}">${WW.fmt(k, v[k])}</span> <span class="muted small">${WW.UNITS[k]}</span></span></div>
         ${WW.chart(h, k, { height: 110, width: 800, points: 120, showAxis: true, baseline: p.baseline[k] })}
       </div>`).join("");

@@ -6,8 +6,8 @@
 <title>WardWatch · Admin</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  .form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .form .w2 { grid-column: span 2; } .form .w4 { grid-column: span 4; }
   .ranges td input { width: 90px; }
   pre { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12.5px; max-height: 420px; overflow: auto; }
@@ -16,7 +16,7 @@
 </head>
 <body>
 <main class="grid">
-  <h1 style="margin:0">Admin</h1>
+  <div class="page-head" style="margin-bottom:0"><div><h1>Admin</h1><p>Alert thresholds, AI model, patients and clinical guidelines.</p></div></div>
   <div class="two">
     <div class="panel">
       <h2>Screening ranges</h2>
@@ -78,10 +78,10 @@
     const m = WW.state.model;
     if (document.activeElement !== model) model.value = WW.state.settings.model;
     modelInfo.innerHTML = !m.ollama
-      ? `<span class="chip warn">Ollama is not running</span> <span class="muted">Open the Ollama app; until then WardWatch uses the backup rules.</span>`
+      ? `<span class="status-dot warn">Ollama is not running</span> <span class="muted">Open the Ollama app; until then WardWatch uses the backup rules.</span>`
       : m.available
-        ? `<span class="chip ok">${WW.esc(m.model)} is ready</span>`
-        : `<span class="chip warn">${WW.esc(m.model)} is not pulled</span> <span class="muted">Run <span class="mono">ollama pull ${WW.esc(m.model)}</span></span>`;
+        ? `<span class="status-dot ok">${WW.esc(m.model)} is ready</span>`
+        : `<span class="status-dot warn">${WW.esc(m.model)} is not pulled</span> <span class="muted">Run <span class="mono">ollama pull ${WW.esc(m.model)}</span></span>`;
     if (m.installed?.length) modelInfo.innerHTML += `<div class="muted" style="margin-top:6px">Installed: ${m.installed.map((n) => `<a href="#" data-m="${WW.esc(n)}">${WW.esc(n)}</a>`).join(", ")}</div>`;
   }
   function renderGuides() {

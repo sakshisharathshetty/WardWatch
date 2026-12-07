@@ -3,7 +3,8 @@
   const VITALS = ["hr", "spo2", "sbp", "rr", "temp"];
   const NAMES = { hr: "Heart rate", spo2: "SpO₂", sbp: "Systolic BP", rr: "Breathing", temp: "Temp" };
   const UNITS = { hr: "/min", spo2: "%", sbp: "mmHg", rr: "/min", temp: "°C" };
-  const COLORS = { hr: "#e0457b", spo2: "#2b7fff", sbp: "#8b5cf6", rr: "#0e9f97", temp: "#e88a1a" };
+  const SHORT = { hr: "HR", spo2: "SpO₂", sbp: "BP", rr: "Resp", temp: "Temp" };
+  const COLORS = { hr: "#e11d48", spo2: "#2563eb", sbp: "#7c3aed", rr: "#0d9488", temp: "#ea580c" };
 
   const TABS = [
     ["/", "Overview"], ["/dashboard", "Dashboard"], ["/simulator", "Simulator"],
@@ -51,19 +52,8 @@
     setTimeout(() => el.remove(), 2600);
   };
 
-  // ---------------- theme ----------------
-  function applyTheme(t) {
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem("ww-theme", t); } catch (e) { /* ignore */ }
-    const b = document.getElementById("themeBtn");
-    if (b) b.textContent = t === "dark" ? "☀" : "☾";
-  }
-  let saved = null;
-  try { saved = localStorage.getItem("ww-theme"); } catch (e) { /* ignore */ }
-  document.documentElement.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-
   // ---------------- top bar ----------------
-  const LOGO = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z" opacity=".35"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg>`;
+  const LOGO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>`;
 
   function renderTopbar(active) {
     const bar = document.createElement("header");
@@ -72,30 +62,29 @@
       <a class="logo" href="/">${LOGO}<span>WardWatch</span></a>
       <nav class="tabs">${TABS.map(([h, n]) => `<a href="${h}" class="${h === active ? "active" : ""}">${n}</a>`).join("")}</nav>
       <div class="topright">
-        <span id="modelChip" class="chip warn"><span class="dot"></span>AI: checking…</span>
-        <span id="connChip" class="chip bad"><span class="dot"></span>Offline</span>
-        <button id="themeBtn" class="iconbtn" title="Light / dark"></button>
+        <span id="modelChip" class="status-dot">AI</span>
+        <span id="connChip" class="status-dot">Connecting</span>
         <span id="clock" class="clock"></span>
       </div>`;
     document.body.prepend(bar);
-    document.getElementById("themeBtn").onclick = () =>
-      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-    applyTheme(document.documentElement.dataset.theme);
-    const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString(); };
-    tick(); setInterval(tick, 1000);
+    const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+    tick(); setInterval(tick, 10000);
   }
 
   function updateChips() {
     const m = WW.state?.model;
     const mc = document.getElementById("modelChip");
     if (mc && m) {
-      if (m.available) { mc.className = "chip ok"; mc.innerHTML = `<span class="dot"></span>AI online`; mc.title = `${m.model} running on this computer`; }
-      else { mc.className = "chip warn"; mc.innerHTML = `<span class="dot"></span>AI offline · rules active`; mc.title = m.ollama ? `Model ${m.model} not pulled. Run: ollama pull ${m.model}` : "Ollama is not running - backup rules are used"; }
+      mc.className = `status-dot ${m.available ? "ok" : "warn"}`;
+      mc.textContent = m.available ? "AI online" : "AI offline";
+      mc.title = m.available ? `${m.model} running on this computer`
+        : m.ollama ? `Model ${m.model} not downloaded. Run: ollama pull ${m.model}. Backup rules are in use.`
+        : "Ollama is not running. Backup rules are in use.";
     }
     const cc = document.getElementById("connChip");
     if (cc) {
-      cc.className = WW.connected ? "chip ok" : "chip bad";
-      cc.innerHTML = `<span class="dot"></span>${WW.connected ? "Live" : "Reconnecting…"}`;
+      cc.className = `status-dot ${WW.connected ? "ok" : "bad"}`;
+      cc.textContent = WW.connected ? "Live" : "Reconnecting";
     }
   }
 
@@ -207,7 +196,7 @@
 
   WW.vitalTiles = (v) => `<div class="vitals">${VITALS.map((k) => `
       <div class="vtile ${v && WW.isBad(k, v[k]) ? "bad" : ""}">
-        <div class="k">${NAMES[k]}</div>
+        <div class="k" title="${NAMES[k]}">${SHORT[k]}</div>
         <div><span class="v">${v ? WW.fmt(k, v[k]) : "–"}</span><span class="u">${UNITS[k]}</span></div>
       </div>`).join("")}</div>`;
 
@@ -229,25 +218,24 @@
     ].join(" ");
     return `<div class="${cls}" data-alert="${a.id}">
       <div class="head">
-        <span class="pill ${a.urgency}">${a.urgency}</span>
-        <span class="who">${WW.esc(a.bed)} · <a href="/patient?id=${a.patient_id}">${WW.esc(a.patient_name)}</a></span>
-        <span class="muted small">${WW.time(a.created)} (${WW.ago(a.created)})</span>
+        <span class="who"><a href="/patient?id=${a.patient_id}">${WW.esc(a.patient_name)}</a> <span class="muted" style="font-weight:400">· ${WW.esc(a.bed)}</span></span>
+        <span class="spacer"></span>
+        <span class="pill ${a.urgency}">${a.urgency === "high" ? "High" : "Medium"}</span>
       </div>
-      <div class="row" style="gap:4px">${badges}</div>
+      <div class="muted small">${a.findings.map(WW.esc).join(" · ")} · ${WW.ago(a.created)}</div>
+      ${badges.trim() ? `<div class="row" style="gap:4px;margin-top:6px">${badges}</div>` : ""}
       <dl>
-        <dt>Findings</dt><dd>${a.findings.map(WW.esc).join("; ")}</dd>
         <dt>Why</dt><dd>${WW.esc(a.reason)}</dd>
         <dt>Do first</dt><dd>${WW.esc(a.action)}</dd>
-        <dt>Sent to</dt><dd>${a.sent_to.join(" + ")}</dd>
-        <dt>Decided by</dt><dd>${WW.esc(a.decided_by)}</dd>
+        <dt>Notified</dt><dd>${a.sent_to.join(", ")}</dd>
       </dl>
-      <details><summary>Retrieved passages (${(a.context || []).length})</summary>${WW.passages(a.context)}</details>
+      <details><summary>Evidence · decided by ${WW.esc(a.decided_by)}</summary>${WW.passages(a.context)}</details>
       ${a.resolved ? "" : `<div class="row">
         <button class="small primary" data-act="ack" ${a.acknowledged ? "disabled" : ""}>Acknowledge</button>
         <button class="small" data-act="family">${a.family_sent ? "Send another update…" : "Update family…"}</button>
       </div>
       <div class="family-box hidden">
-        <label>Message to ${WW.esc(WW.patient(a.patient_id)?.family?.name || "family")} (${WW.esc(WW.patient(a.patient_id)?.family?.relation || "")}) — edit before sending</label>
+        <label>Message to ${WW.esc(WW.patient(a.patient_id)?.family?.name || "family")} (${WW.esc(WW.patient(a.patient_id)?.family?.relation || "")})</label>
         <textarea>${WW.esc(a.family_draft)}</textarea>
         <div class="row" style="margin-top:6px"><button class="small primary" data-act="send">Approve &amp; send</button><button class="small" data-act="cancel">Cancel</button></div>
       </div>`}

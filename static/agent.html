@@ -6,22 +6,23 @@
 <title>WardWatch · AI Agent</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .graph { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr; align-items: stretch; }
-  .node { border: 2px solid var(--border); border-radius: 12px; padding: 12px; background: var(--panel-2); transition: all .35s; min-height: 120px; }
-  .node .t { font-weight: 700; font-size: 15px; }
-  .node .ms { font-size: 11px; color: var(--muted); }
-  .node .n { font-size: 12.5px; margin-top: 6px; }
-  .node.lit { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
+  .graph { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr; align-items: stretch; }
+  .node { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--panel); transition: background .35s, border-color .35s; min-height: 112px; }
+  .node .t { font-weight: 600; }
+  .node .ms { font-size: 11.5px; color: var(--faint); }
+  .node .n { font-size: 13px; margin-top: 6px; color: var(--muted); }
+  .node.lit { border-color: var(--brand-2); background: var(--brand-soft); }
+  .node.lit .t { color: var(--brand); }
   .node.skip { opacity: .45; }
-  .arrow { display: grid; place-items: center; color: var(--muted); font-size: 22px; }
-  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
-  .runlist { max-height: 640px; overflow: auto; }
-  .ritem { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+  .arrow { display: grid; place-items: center; color: var(--faint); }
+  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  .runlist { max-height: 640px; overflow: auto; margin: 0 -8px; }
+  .ritem { padding: 9px 10px; border-radius: 9px; cursor: pointer; margin-bottom: 2px; }
   .ritem:hover { background: var(--panel-2); }
-  .ritem.sel { border-color: var(--brand); background: var(--brand-soft); }
-  pre { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; font-family: var(--mono); max-height: 360px; overflow: auto; margin: 6px 0 0; }
-  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 13px; }
-  .kv > div:nth-child(odd) { color: var(--muted); font-weight: 600; }
+  .ritem.sel { background: var(--brand-soft); }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 12px; max-height: 360px; overflow: auto; margin: 8px 0 0; }
+  .kv { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 13.5px; }
+  .kv > div:nth-child(odd) { color: var(--muted); }
   @media (max-width: 1000px) {
     .layout { grid-template-columns: 1fr; }
     .graph { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); height: 28px; }
@@ -30,12 +31,12 @@
 </head>
 <body>
 <main class="grid">
-  <div class="panel">
-    <div class="panel-title">
-      <div><h1 style="margin:0">AI Agent</h1><div class="muted">Every abnormal reading runs through these 4 steps. Select a run to see exactly how it was decided.</div></div>
+  <div>
+    <div class="page-head">
+      <div><h1>AI Agent</h1><p>Every unusual reading goes through these four steps. Select a run to see how it was decided.</p></div>
       <div class="row">
         <select id="runPatient" style="width:auto"></select>
-        <button class="primary" id="runNow">Run agent now</button>
+        <button class="primary" id="runNow">Run check</button>
       </div>
     </div>
     <div class="graph" id="graph"></div>
@@ -49,7 +50,7 @@
     <div class="grid">
       <div class="panel" id="detail"><div class="empty">No agent runs yet. Trigger a spike on the Simulator, or press "Run agent now".</div></div>
       <div class="panel">
-        <h2>Ask the knowledge base</h2>
+        <h2>Search the knowledge base</h2>
         <div class="muted small" style="margin-bottom:8px">Search patient records and clinical guidelines the same way the AI does.</div>
         <div class="row">
           <select id="kbPatient" style="width:auto"></select>
@@ -140,7 +141,7 @@
       const r = await WW.api(`/api/patients/${runPatient.value}/check`, {});
       if (r.id) { selected = r.id; renderList(); renderDetail(true); }
     } catch (e) { WW.toast(e.message); }
-    runNow.disabled = false; runNow.textContent = "Run agent now";
+    runNow.disabled = false; runNow.textContent = "Run check";
   };
   async function search() {
     const q = kbQ.value.trim(); if (!q) return;

@@ -6,42 +6,41 @@
 <title>WardWatch · Dashboard</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; align-items: start; }
-  .beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
-  .bed { cursor: pointer; transition: border-color .15s; }
-  .bed:hover { border-color: var(--brand); }
-  .bed.Alert { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-  .bed .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
-  .bed .name { font-weight: 700; font-size: 16px; }
-  .trends { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .trends .lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .note { margin-top: 8px; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; background: var(--panel-2); min-height: 34px; }
-  .news { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); }
-  .news.m { color: var(--orange); border-color: var(--orange); }
-  .news.h { color: var(--red); border-color: var(--red); }
-  .side { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow: auto; }
+  .layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+  .beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+  .bed { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .bed:hover { border-color: #cfd4dc; box-shadow: 0 4px 14px rgba(17, 24, 39, .06); }
+  .bed.Alert { border-color: #fecaca; }
+  .bed .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+  .bed .name { font-weight: 600; font-size: 15px; }
+  .bed .sub { font-size: 12.5px; color: var(--muted); }
+  .trends { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .trends .lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+  .note { margin-top: 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
+  .side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; }
+  .side h2 { display: flex; align-items: center; gap: 8px; }
+  .count { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-height: none; } }
   @media (max-width: 480px) { .beds { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
+  <div class="page-head">
+    <div><h1>Dashboard</h1><p id="summary"></p></div>
+  </div>
   <div class="layout">
-    <div>
-      <div class="row" style="margin-bottom:12px">
-        <h1 style="margin:0">Ward dashboard</h1><span class="spacer"></span>
-        <span class="muted small" id="summary"></span>
-      </div>
-      <div class="beds" id="beds"></div>
-    </div>
+    <div class="beds" id="beds"></div>
     <aside class="side grid">
       <div class="panel">
-        <div class="panel-title"><h2 style="margin:0">Alerts</h2>
-          <label class="small" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="showResolved" style="width:auto"> show resolved</label></div>
+        <div class="panel-title">
+          <h2 style="margin:0">Alerts <span class="count" id="alertCount">0</span></h2>
+          <label class="small" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="showResolved" style="width:auto"> Show resolved</label>
+        </div>
         <div id="alerts"></div>
       </div>
       <div class="panel">
-        <h2>Family updates</h2>
+        <h2 style="margin-bottom:10px">Family updates</h2>
         <div id="family"></div>
       </div>
     </aside>
@@ -49,51 +48,45 @@
 </main>
 <script src="/static/common.js"></script>
 <script>
-  const bedsEl = document.getElementById("beds");
-
   function bedCard(p) {
     const st = WW.state.status[p.id] || {};
     const h = WW.state.history[p.id] || [];
     const v = h[h.length - 1];
-    const n = st.news2 ?? 0;
     return `<div class="panel bed ${st.state}" data-id="${p.id}">
       <div class="top">
-        <div>
-          <div class="name">${WW.esc(p.bed)} · ${WW.esc(p.name)}</div>
-          <div class="muted small">${p.age} ${WW.esc(p.gender)} · ${WW.esc(p.diagnosis)}</div>
+        <div style="min-width:0">
+          <div class="name">${WW.esc(p.name)}</div>
+          <div class="sub">${WW.esc(p.bed)} · ${p.age}${WW.esc(p.gender)} · ${WW.esc(p.diagnosis)}</div>
         </div>
-        <div style="text-align:right">
-          <span class="pill ${st.state}">${st.state || "–"}</span>
-          <div style="margin-top:4px"><span class="news ${n >= 7 ? "h" : n >= 5 ? "m" : ""}" title="Simplified NEWS2 early warning score">NEWS2 ${n}</span></div>
-          ${p.mode !== "stable" ? `<div class="small muted" style="margin-top:3px">sim: ${WW.esc(st.mode_label)}</div>` : ""}
-        </div>
+        <span class="pill ${st.state}">${st.state || "–"}</span>
       </div>
       ${WW.vitalTiles(v)}
       <div class="trends">
-        <div><div class="lbl" style="color:${WW.COLORS.spo2}">SpO₂ trend</div>${WW.chart(h, "spo2", { height: 54, baseline: p.baseline.spo2 })}</div>
-        <div><div class="lbl" style="color:${WW.COLORS.hr}">Heart-rate trend</div>${WW.chart(h, "hr", { height: 54, baseline: p.baseline.hr })}</div>
+        <div><div class="lbl">SpO₂</div>${WW.chart(h, "spo2", { height: 44, baseline: p.baseline.spo2 })}</div>
+        <div><div class="lbl">Heart rate</div>${WW.chart(h, "hr", { height: 44, baseline: p.baseline.hr })}</div>
       </div>
-      <div class="note"><b>AI note:</b> ${WW.esc(st.note || "")}</div>
+      <div class="note">${WW.esc(st.note || "")}</div>
     </div>`;
   }
 
   function renderBeds() {
-    bedsEl.innerHTML = WW.state.patients.map(bedCard).join("");
+    beds.innerHTML = WW.state.patients.map(bedCard).join("");
     const s = WW.state.status, ps = WW.state.patients;
     const c = (k) => ps.filter((p) => s[p.id]?.state === k).length;
-    summary.textContent = `${ps.length} beds · ${c("Stable")} stable · ${c("Watching")} watching · ${c("Alert")} alert`;
+    summary.textContent = `${ps.length} patients · ${c("Stable")} stable · ${c("Watching")} watching · ${c("Alert")} alert`;
   }
   function renderSide() {
-    const list = WW.state.alerts.filter((a) => showResolved.checked || !a.resolved);
-    WW.renderAlerts(document.getElementById("alerts"), list);
+    const open = WW.state.alerts.filter((a) => !a.resolved);
+    alertCount.textContent = open.length;
+    WW.renderAlerts(document.getElementById("alerts"), showResolved.checked ? WW.state.alerts : open);
     document.getElementById("family").innerHTML = WW.familyList(WW.state.family_updates);
   }
-  bedsEl.addEventListener("click", (e) => {
+  beds.addEventListener("click", (e) => {
     const card = e.target.closest(".bed");
     if (card) location.href = `/patient?id=${card.dataset.id}`;
   });
   showResolved.onchange = renderSide;
-  setInterval(() => WW.state && renderSide(), 5000); // refresh "x s ago"
+  setInterval(() => WW.state && renderSide(), 5000);
 
   WW.on((t) => {
     if (["init", "vitals", "status", "mode", "patients", "settings"].includes(t)) renderBeds();
