@@ -10,3 +10,7 @@ chroma/
 data/wardwatch.db*
 data/credentials.txt
 *.credentials.txt
+
+# Local-only notes
+DEMO.md
+SETUP.md

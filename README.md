@@ -17,7 +17,7 @@ Guide: **Mr. Srinivas**, Assistant Professor, Dept. of CSE
 
 > **Quick start:** macOS `./setup.sh` once, then `./run.sh` · Windows `setup.bat` once, then `run.bat`.
 > First start prints the admin password, nurse PINs, dock pairing code and caretaker codes, and saves them in
-> `data/credentials.txt`. Full steps: [SETUP.md](SETUP.md) · Demo script and Q&A: [DEMO.md](DEMO.md) ·
+> `data/credentials.txt`.
 > Code map: [docs/CODE_GRAPH.md](docs/CODE_GRAPH.md).
 
 ---
@@ -124,7 +124,7 @@ model: backup rules compare against the patient's baseline, and the safety rules
 
 ## 7. How to run
 
-You need **Python 3.10+** and **[Ollama](https://ollama.com/download)**. See [SETUP.md](SETUP.md).
+You need **Python 3.10+** and **[Ollama](https://ollama.com/download)**.
 
 ```bash
 ./setup.sh      # once: virtual environment, libraries, ollama pull granite4.1:3b
