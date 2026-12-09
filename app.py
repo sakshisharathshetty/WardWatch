@@ -431,6 +431,27 @@ def load_from_db():
         print("\n".join(["", *lines, "", f"(saved to {cred})", ""]))
 
 
+def phone_urls() -> list[str]:
+    """Addresses phones on the same network can use: the computer's fixed .local name, then today's IP."""
+    import socket
+    import subprocess
+    port = os.environ.get("WARDWATCH_PORT", "8000")
+    urls = []
+    try:  # macOS Bonjour name, the same on every Wi-Fi
+        name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True, timeout=2).stdout.strip()
+        if name:
+            urls.append(f"http://{name}.local:{port}")
+    except Exception:
+        pass
+    try:  # current IP (changes with the network)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            urls.append(f"http://{s.getsockname()[0]}:{port}")
+    except Exception:
+        pass
+    return urls
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global kb, agent
@@ -446,6 +467,9 @@ async def lifespan(app: FastAPI):
     host = os.environ.get("WARDWATCH_HOST", "127.0.0.1")
     print(f"WardWatch is running: open http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:"
           f"{os.environ.get('WARDWATCH_PORT', '8000')}")
+    if host in ("0.0.0.0", "::"):
+        for url in phone_urls():
+            print(f"  On phones (same Wi-Fi): {url}/care")
     yield
     for t in tasks:
         t.cancel()

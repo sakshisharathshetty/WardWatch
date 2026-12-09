@@ -15,8 +15,9 @@
      Open **Dashboard** in a second tab.
    - **Window B: Nurse dock**: `http://127.0.0.1:8000/dock` → enter the pairing code → click
      **🔇 Tap to enable alarm sound** → **Check in / out** → Nurse Anjali's PIN. Click **Full screen**.
-   - **Phone: Caretaker**: on the phone open `http://<laptop-IP>:8000/care` (find the IP with
-     `ipconfig getifaddr en0`) and enter Lakshmi's (P2) caretaker code → **Turn on alerts** → **Waiting outside the ward**.
+   - **Phone: Caretaker**: on the phone open **`http://Sakshis-MacBook-Air.local:8000/care`** (the same on every
+     Wi-Fi; type the `http://`). If the phone can't open `.local` names (some Android phones), use the IP address the
+     terminal prints at start-up and enter Lakshmi's (P2) caretaker code → **Turn on alerts** → **Waiting outside the ward**.
      If the college Wi-Fi blocks phone-to-laptop traffic, connect the laptop to the phone's hotspot, or use a narrow
      browser window instead of the phone.
 5. In the Simulator set every patient to **Normal**.
