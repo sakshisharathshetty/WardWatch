@@ -16,7 +16,8 @@
 </head>
 <body>
 <main class="grid">
-  <div class="page-head" style="margin-bottom:0"><div><h1>Admin</h1><p>Staff accounts, nurse docks, caretaker passes, alert thresholds, AI model, patients and the audit log.</p></div></div>
+  <div class="page-head" style="margin-bottom:0"><div><h1>Admin</h1><p>Staff accounts, nurse docks, caretaker passes, alert thresholds, AI model, patients and the audit log.</p></div>
+    <button class="primary" id="pairDockBtn">🖥️ Pair a nurse dock</button></div>
   <div class="two">
     <div class="panel">
       <h2>Screening ranges</h2>
@@ -48,7 +49,7 @@
   </div>
 
   <div class="two">
-    <div class="panel">
+    <div class="panel" id="docksPanel">
       <h2>Nurse docks</h2>
       <div class="muted small" style="margin-bottom:8px">Shared screens at nurse stations. Create a dock, then open <span class="mono">/dock</span> on that device and enter the 6-digit pairing code (valid 15 minutes).</div>
       <table><thead><tr><th>Dock</th><th>Status</th><th>Last seen</th><th></th></tr></thead><tbody id="docks"></tbody></table>
@@ -176,7 +177,7 @@
     docks.innerHTML = OV.docks.map((d) => `<tr><td>${WW.esc(d.name)}</td>
       <td>${!d.active ? '<span class="badge">revoked</span>' : d.paired ? '<span class="badge ok">paired</span>' : d.pairing_open ? '<span class="badge up">waiting for code</span>' : '<span class="badge">not paired</span>'}</td>
       <td>${d.last_seen ? WW.ago(d.last_seen) : "–"}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="small" data-d="${d.id}" data-a="new_code">${d.paired ? "Re-pair" : "Pairing code"}</button>
+      <td style="text-align:right;white-space:nowrap"><button class="small ${d.paired ? "" : "primary"}" data-d="${d.id}" data-a="new_code" data-paired="${d.paired ? 1 : 0}">${d.paired ? "New pairing code" : "Get pairing code"}</button>
         ${d.active ? `<button class="small" data-d="${d.id}" data-a="revoke">Revoke</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No docks yet.</td></tr>`;
     dutyNow.textContent = OV.on_duty.length ? "On duty now: " + OV.on_duty.map((s) => `${s.name} (since ${WW.hm(s.started)})`).join(", ") : "No nurse is checked in at any dock.";
     audit.innerHTML = OV.audit.map((a) => `<tr><td style="white-space:nowrap">${new Date(a.t * 1000).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td><td>${WW.esc(a.actor)}</td><td class="mono small">${WW.esc(a.action)}</td><td>${WW.esc(a.detail)}</td></tr>`).join("");
@@ -213,7 +214,8 @@
   };
   docks.onclick = async (e) => {
     const b = e.target.closest("[data-d]"); if (!b) return;
-    if (!confirm(b.dataset.a === "revoke" ? "Revoke this dock? It is signed out immediately." : "Create a new pairing code? The device currently paired is signed out.")) return;
+    if (b.dataset.a === "revoke" && !confirm("Revoke this dock? It is signed out immediately.")) return;
+    if (b.dataset.a === "new_code" && b.dataset.paired === "1" && !confirm("This dock is paired to a device. A new code signs that device out. Continue?")) return;
     try { const r = await WW.api(`/api/admin/docks/${b.dataset.d}`, { action: b.dataset.a });
       if (r.code) showSecret(`Pairing code: <span class="mono" style="font-size:20px;letter-spacing:3px"><b>${r.code}</b></span> (valid 15 minutes, single use).`); else WW.toast("Dock revoked"); loadOverview(); }
     catch (ex) { WW.toast(ex.message); }
@@ -236,6 +238,12 @@
     } catch (ex) { WW.toast(ex.message); }
   };
   refreshAudit.onclick = loadOverview;
+  pairDockBtn.onclick = () => {
+    docksPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+    docksPanel.style.boxShadow = "0 0 0 3px var(--brand-2)";
+    setTimeout(() => { docksPanel.style.boxShadow = ""; }, 2500);
+    WW.toast("Click “Get pairing code” for a dock, or add a new dock, then enter the code on the /dock screen");
+  };
   pwForm.onsubmit = async (e) => {
     e.preventDefault();
     try { await WW.api("/api/me/password", Object.fromEntries(new FormData(pwForm))); pwForm.reset(); WW.toast("Password changed"); }

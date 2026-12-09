@@ -511,6 +511,8 @@ def api_logout(request: Request, response: Response):
     response.delete_cookie(auth.COOKIES[kind], path="/")
     if p:
         db.audit(p["label"], "logout" if kind != "dock" else "dock_unpaired", "")
+        if kind == "dock" and not db.q1("SELECT 1 FROM sessions WHERE kind = 'dock' AND dock_id = ?", p["dock_id"]):
+            db.x("UPDATE docks SET paired = 0 WHERE id = ?", p["dock_id"])  # admin now sees "not paired"
     return {"ok": True}
 
 

@@ -125,6 +125,10 @@ check(doc.post("/api/patients/P1/mode", json={"mode": "fever"}).status_code == 4
 print("Persistence")
 check(any(r["patient_id"] == "P2" for r in staff.get("/api/state").json()["runs"]), "AI runs recorded")
 staff.post("/api/settings", json={"tick": 2, "agent_cooldown": 15})
+check(dock.post("/api/logout").status_code == 200 and dock.get("/api/state").status_code == 401, "dock unpairs itself")
+check(not next(d for d in staff.get("/api/admin/overview").json()["docks"] if d["name"] == "Ward A - Nurse Station")["paired"], "admin sees the dock as not paired")
+r = staff.post("/api/admin/docks/1", json={"action": "new_code"})
+check(r.status_code == 200 and c("dock").post("/api/dock/pair", json={"code": r.json()["code"]}).status_code == 200, "admin gives a new pairing code and the dock pairs again")
 check(staff.post("/api/logout").status_code == 200 and staff.get("/api/state").status_code == 401, "logout ends session")
 
 print(f"\nAll {ok} checks passed.")

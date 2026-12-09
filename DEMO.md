@@ -22,7 +22,7 @@
 5. In the Simulator set every patient to **Normal**.
 
 Pairing codes and caretaker codes are single-use per device. To demo again, create a new code in **Admin → Nurse docks**
-(**Re-pair**) or **Admin → Caretaker passes** (**Issue pass**).
+(**New pairing code**) or **Admin → Caretaker passes** (**Issue pass**).
 
 ## Demo script (about 6 minutes)
 
@@ -88,7 +88,7 @@ anyone does is signed (password or PIN) and audit-logged.
 | Problem | Fix |
 |---|---|
 | Top bar says "AI offline" | Open the Ollama app; `ollama list` should show `granite4.1:3b`. Demo still works with backup rules. |
-| Dock asks for a pairing code again | Admin → Nurse docks → **Re-pair** → enter the new code. |
+| Dock asks for a pairing code again | Admin → **Pair a nurse dock** → **New pairing code** → enter the new code. |
 | Phone can't open the page | Same Wi-Fi? Started with `WARDWATCH_HOST=0.0.0.0`? Try the laptop's hotspot. |
 | No alarm sound | Tap the sound button on the dock / **Turn on alerts** on the phone (browsers need one tap first). |
 | Forgot the admin password | Stop the server, delete `data/wardwatch.db*`, start again: new credentials are generated (this also clears history). |
