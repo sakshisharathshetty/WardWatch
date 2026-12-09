@@ -786,12 +786,16 @@ async def api_issue_code(pid: str, body: dict, request: Request, p=Depends(need(
     name = str(body.get("name") or "").strip()[:60]
     if not name:
         raise HTTPException(400, "Caretaker name is required.")
+    phone = re.sub(r"[\s()-]", "", str(body.get("phone") or ""))
+    phone = re.sub(r"^(\+?91|0)(?=[6-9]\d{9}$)", "", phone)  # accept +91 / 0 prefix
+    if phone and not re.fullmatch(r"[6-9]\d{9}", phone):
+        raise HTTPException(400, "Phone must be a 10-digit mobile number (starting with 6, 7, 8 or 9).")
     if len(caretakers(pid)) >= 4:
         raise HTTPException(409, "This patient already has 4 caretaker passes. Revoke one first.")
     code = auth.new_code()
     cid = db.x("INSERT INTO care_codes (patient_id, code_lookup, caretaker_name, relation, phone, created, created_by) "
                "VALUES (?, ?, ?, ?, ?, ?, ?)", pid, db.lookup("code", auth.norm_code(code)), name,
-               str(body.get("relation") or "").strip()[:30], str(body.get("phone") or "").strip()[:20],
+               str(body.get("relation") or "").strip()[:30], phone,
                time.time(), actor)
     db.audit(actor, "care_code_issued", f"{pid} for {name}")
     await broadcast("caretakers", caretakers())

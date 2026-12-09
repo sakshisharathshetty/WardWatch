@@ -209,6 +209,14 @@
       <button data-close style="width:100%">Close</button>`);
   }
 
+  /* Keep only a 10-digit mobile number; a pasted +91 or leading 0 is dropped. */
+  function cleanPhone(el) {
+    let v = el.value.replace(/[^0-9]/g, "");
+    if (v.length > 10 && v.startsWith("91")) v = v.slice(2);
+    if (v.length > 10 && v.startsWith("0")) v = v.slice(1);
+    el.value = v.slice(0, 10);
+  }
+
   function passHtml(r) {
     return `<div class="pass"><div class="muted small">WardWatch caretaker pass</div><b>${WW.esc(r.name)}</b> for ${WW.esc(r.patient)} · ${WW.esc(r.bed)}
       <div class="code">${WW.esc(r.code)}</div><div class="small">Open <b>${location.origin}/care</b> on your phone and enter this code.</div></div>`;
@@ -222,7 +230,7 @@
       <form id="passForm" class="stack" style="margin-top:12px">
         <div><label>Caretaker name</label><input name="name" required maxlength="60"></div>
         <div class="row"><div style="flex:1"><label>Relation</label><input name="relation" maxlength="30" placeholder="Son"></div>
-          <div style="flex:1"><label>Phone (optional)</label><input name="phone" maxlength="20" inputmode="tel"></div></div>
+          <div style="flex:1"><label>Mobile (optional)</label><input name="phone" inputmode="numeric" pattern="[6-9][0-9]{9}" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="10 digits" oninput="cleanPhone(this)"></div></div>
         <button class="primary" style="width:100%">Issue pass</button>
       </form><div id="passOut"></div>
       <button data-close style="width:100%;margin-top:10px">Close</button>`);

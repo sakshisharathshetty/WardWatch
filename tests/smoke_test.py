@@ -103,7 +103,9 @@ staff.post("/api/patients/P2/mode", json={"mode": "stable"})
 print("Admin")
 r = staff.post("/api/admin/users", json={"name": "Test Nurse", "role": "nurse"})
 check(r.status_code == 200 and r.json()["pin"], "admin adds a nurse (PIN generated)")
-r = staff.post("/api/patients/P4/caretakers", json={"name": "Second Visitor", "relation": "Friend"})
+for bad in ("98765432101", "12345", "1234567890", "98765abcde"):
+    check(staff.post("/api/patients/P4/caretakers", json={"name": "X", "phone": bad}).status_code == 400, f"phone {bad} refused")
+r = staff.post("/api/patients/P4/caretakers", json={"name": "Second Visitor", "relation": "Friend", "phone": "98765 43210"})
 check(r.status_code == 200 and re.fullmatch(r"[A-Z2-9]{4}-[A-Z2-9]{4}", r.json()["code"]), "issue caretaker pass")
 cid, code2 = r.json()["id"], r.json()["code"]
 care2 = c("care")
