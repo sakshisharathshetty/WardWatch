@@ -22,9 +22,35 @@
   .live { display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 18px; }
   .live b { color: var(--text); }
   @media (max-width: 800px) { .doors, .flow { grid-template-columns: 1fr; } .hero h1 { font-size: 28px; } }
+
+  /* ---------- loading screen ---------- */
+  #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; text-align: center;
+    background: radial-gradient(circle at 50% 40%, #ffffff 0%, var(--brand-soft) 70%, #d7f5ee 100%);
+    transition: opacity .45s ease, visibility .45s; }
+  #splash.done { opacity: 0; visibility: hidden; }
+  #splash .mark { width: 96px; height: 96px; border-radius: 26px; background: var(--brand); display: grid; place-items: center;
+    margin: 0 auto 18px; box-shadow: 0 12px 30px rgba(15, 118, 110, .28); animation: beat 1.1s ease-in-out infinite; }
+  #splash .mark path { stroke-dasharray: 48; stroke-dashoffset: 48; animation: trace 1.1s ease-in-out infinite; }
+  #splash .name { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); opacity: 0; animation: rise .5s .2s forwards; }
+  #splash .tag { color: var(--muted); margin-top: 6px; opacity: 0; animation: rise .5s .45s forwards; }
+  #splash .bar { width: 180px; height: 4px; border-radius: 4px; background: rgba(15, 118, 110, .15); margin: 22px auto 0; overflow: hidden; }
+  #splash .bar i { display: block; height: 100%; width: 0; background: var(--brand); border-radius: 4px; animation: fill 1.4s ease-out forwards; }
+  @keyframes trace { 0% { stroke-dashoffset: 48; } 60%, 100% { stroke-dashoffset: 0; } }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } 30% { transform: scale(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes fill { to { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } #splash .bar i { width: 100%; } }
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading WardWatch">
+  <div>
+    <div class="mark"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg></div>
+    <div class="name">WardWatch</div>
+    <div class="tag">Every patient watched. Every family informed.</div>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
 <header class="topbar"><a class="logo" href="/"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg><span>WardWatch</span></a></header>
 <main class="grid">
   <section class="hero">
@@ -65,11 +91,20 @@
   <p class="muted small" style="text-align:center">Student prototype for demonstration. Simulated vital signs and fictional patients. Not a medical device.</p>
 </main>
 <script>
+  // Loading screen: at least 1.4 s, and until the live summary has loaded (max 4 s).
+  const splashStart = Date.now();
+  let summaryReady = false;
+  const hideSplash = () => document.getElementById("splash").classList.add("done");
+  const tryHide = () => { if (summaryReady && Date.now() - splashStart >= 1400) hideSplash(); };
+  setInterval(tryHide, 100);
+  setTimeout(hideSplash, 4000);
+  // Pressing the logo shows the loading screen again.
+  document.querySelector(".topbar .logo").addEventListener("click", (e) => { e.preventDefault(); location.reload(); });
   fetch("/api/public/summary").then((r) => r.json()).then((s) => {
     document.getElementById("live").innerHTML =
       `<span><b>${s.patients}</b> patients monitored</span><span><b>${s.open_alerts}</b> open alerts</span>` +
       `<span class="status-dot ${s.model.available ? "ok" : "warn"}">AI ${s.model.available ? "online (" + s.model.model + ")" : "offline: backup rules"}</span>`;
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => { summaryReady = true; });
 </script>
 </body>
 </html>

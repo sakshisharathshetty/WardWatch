@@ -65,7 +65,7 @@
     const bar = document.createElement("header");
     bar.className = "topbar";
     bar.innerHTML = `
-      <a class="logo" href="/overview">${LOGO}<span>WardWatch</span></a>
+      <a class="logo" href="/" title="WardWatch home">${LOGO}<span>WardWatch</span></a>
       <nav class="tabs" id="tabs"></nav>
       <div class="topright">
         <span id="modelChip" class="status-dot">AI</span>

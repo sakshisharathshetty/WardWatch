@@ -218,5 +218,5 @@ Roles: `admin`, `doctor` (staff cookie), `dock` (nurse station), `caretaker` (ca
 | login.html | 36 | `/api/login`, `/api/me` | – |
 | patient.html | 143 | `/api/patients/{id}/check`, `/api/patients/{id}/mode` | – |
 | simulator.html | 95 | `/api/patients/{id}/mode`, `/api/settings` | – |
-| welcome.html | 75 | `/api/public/summary` | – |
+| welcome.html | 110 | `/api/public/summary` | – |
 | common.js | 419 | `/api/alerts/{id}/acknowledge`, `/api/alerts/{id}/family`, `/api/logout`, `/api/requests/{id}/reply`, `/api/state` | alert, status, vitals |
