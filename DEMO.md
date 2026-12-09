@@ -47,10 +47,9 @@ Pairing codes and caretaker codes are single-use per device. To demo again, crea
 9. **Escalation** (Simulator): press **Fever** for **Priya (Bed 4)** and leave it. If Granite says MEDIUM and nobody
    acknowledges within 60 s, the alert **escalates to the doctor**. (Granite may judge it HIGH straight away, which
    alerts the doctor at once.)
-10. **New nurse joins** (Dock): **+ Add nurse** → name → your PIN → the new nurse's PIN is shown once.
-11. **Safety & accountability** (Admin): staff accounts and PINs, dock pairing, caretaker passes, **Discharge**,
+10. **Safety & accountability** (Admin): staff accounts and PINs, dock pairing, caretaker passes, **Discharge**,
     and the **audit log** showing who did what and when.
-12. Reset: press **Normal** for every patient in the Simulator.
+11. Reset: press **Normal** for every patient in the Simulator.
 
 ## Tech stack (one line each)
 

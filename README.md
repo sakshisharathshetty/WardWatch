@@ -37,7 +37,7 @@ right people at the same moment:
 
 | Who | Where | How they get in | What they get |
 |---|---|---|---|
-| **Nurse** | **Nurse dock**: a shared screen at the nurse station | Dock is paired once by the admin and stays signed in. Each nurse **checks in/out of a shift with a personal PIN** and confirms every action with it. No phones, no logging out. | Flashing banner and alarm sound until acknowledged, bed overview, trends, caretaker requests, caretaker passes; can add a new nurse (confirmed with their own PIN) |
+| **Nurse** | **Nurse dock**: a shared screen at the nurse station | Dock is paired once by the admin and stays signed in. Each nurse **checks in/out of a shift with a personal PIN** and confirms every action with it. No phones, no logging out. | Flashing banner and alarm sound until acknowledged, bed overview, trends, caretaker requests, caretaker passes, add a patient (confirmed with PIN) |
 | **Doctor** | Own phone or laptop | Username + password (and a PIN for use at a dock) | Dashboard, AI reasoning and evidence, HIGH alerts and escalations |
 | **Caretaker** | Own phone, outside the ward | **Access code** printed on a caretaker pass issued by the nurse | Plain-language status, a full-screen alert with sound and vibration, staff-approved messages, "Call the nurse", "I'm waiting outside" |
 | **Admin** | Laptop | Username + password | Staff accounts and PINs, dock pairing, caretaker passes, discharge, thresholds, AI model, audit log, simulator |

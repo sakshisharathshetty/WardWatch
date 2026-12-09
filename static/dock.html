@@ -56,7 +56,7 @@
     <span class="title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg><span id="dockName">Nurse dock</span></span>
     <div class="duty" id="duty"></div>
     <button class="primary" id="shiftBtn">Check in / out</button>
-    <button id="addNurseBtn">+ Add nurse</button>
+    <button id="addPatientBtn">+ Add patient</button>
     <span class="spacer"></span>
     <span id="modelChip" class="status-dot">AI</span>
     <span id="connChip" class="status-dot">Connecting</span>
@@ -144,24 +144,40 @@
     try { const r = await WW.api("/api/dock/shift", { pin }); WW.toast(r.action === "in" ? `Welcome, ${r.name}. Shift started.` : `Goodbye, ${r.name}. Shift ended.`); }
     catch (e) { WW.toast(e.message); }
   };
-  addNurseBtn.onclick = () => {
-    const bg = modal(`<h2>Add a nurse</h2>
-      <div class="muted small" style="margin-bottom:10px">For a new nurse joining the ward. You confirm with your own PIN; the new nurse gets a personal PIN to check in and sign actions at any dock.</div>
-      <form id="nurseForm" class="stack"><div><label>New nurse's full name</label><input name="name" required minlength="2" maxlength="60" autocomplete="off"></div>
-        <button class="primary" style="width:100%">Add nurse</button></form>
-      <div id="nurseOut"></div><button data-close style="width:100%;margin-top:10px">Close</button>`);
-    const f = bg.querySelector("#nurseForm"), nameIn = f.querySelector("[name=name]");
-    setTimeout(() => nameIn.focus(), 30);
-    f.onsubmit = async (e) => {
+  addPatientBtn.onclick = () => {
+    const bg = modal(`<h2>Add a patient</h2>
+      <div class="muted small" style="margin-bottom:10px">Monitoring starts immediately and the history is available to the AI straight away. You confirm with your PIN.</div>
+      <form id="patForm" class="stack">
+        <div><label>Name</label><input name="name" required maxlength="60" autocomplete="off"></div>
+        <div class="row"><div style="flex:1"><label>Age</label><input name="age" type="number" min="0" max="120" required></div>
+          <div style="flex:1"><label>Gender</label><select name="gender"><option>F</option><option>M</option><option>Other</option></select></div>
+          <div style="flex:1"><label>Bed</label><input name="bed" required placeholder="Bed 5" maxlength="20"></div></div>
+        <div><label>Diagnosis</label><input name="diagnosis" required maxlength="120"></div>
+        <div><label>Medical history (blank line between paragraphs: condition, what is normal for them, medications)</label><textarea name="history" rows="4"></textarea></div>
+        <div class="row">
+          <div style="flex:1"><label>Usual HR</label><input name="hr" type="number" value="80" required></div>
+          <div style="flex:1"><label>SpO₂</label><input name="spo2" type="number" value="97" required></div>
+          <div style="flex:1"><label>Sys. BP</label><input name="sbp" type="number" value="120" required></div>
+          <div style="flex:1"><label>Resp</label><input name="rr" type="number" value="16" required></div>
+          <div style="flex:1"><label>Temp °C</label><input name="temp" type="number" step="0.1" value="37.0" required></div></div>
+        <div class="row"><div style="flex:1"><label>Family member name</label><input name="fname" maxlength="60"></div>
+          <div style="flex:1"><label>Relation</label><input name="frel" maxlength="30" placeholder="Son"></div></div>
+        <button class="primary" style="width:100%">Add patient</button>
+      </form><button data-close style="width:100%;margin-top:10px">Cancel</button>`);
+    const form = bg.querySelector("#patForm");
+    form.onsubmit = async (e) => {
       e.preventDefault();
-      const pin = await WW.askPin("Confirm with your PIN", "Your own nurse or doctor PIN (recorded as the person who added this nurse)");
+      const f = Object.fromEntries(new FormData(form));
+      const pin = await WW.askPin("Add patient");
       if (pin === null) return;
       try {
-        const r = await WW.api("/api/dock/nurses", { name: nameIn.value, pin });
-        f.reset();
-        bg.querySelector("#nurseOut").innerHTML = `<div class="pass"><div class="muted small">Added by ${WW.esc(r.added_by)}</div><b>Nurse ${WW.esc(r.name)}</b>
-          <div class="small" style="margin-top:6px">Personal PIN</div><div class="code">${WW.esc(r.pin)}</div>
-          <div class="small">Shown only once. The nurse should memorise it; the admin can reset it if forgotten.</div></div>`;
+        const p = await WW.api("/api/patients", {
+          name: f.name, age: Number(f.age), gender: f.gender, bed: f.bed, diagnosis: f.diagnosis, history: f.history,
+          baseline: { hr: +f.hr, spo2: +f.spo2, sbp: +f.sbp, rr: +f.rr, temp: +f.temp },
+          family: { name: f.fname || "Family member", relation: f.frel || "" }, pin,
+        });
+        bg.remove();
+        WW.toast(`${p.name} added to ${p.bed}. Use "Caretaker pass" on the bed card to give the family access.`);
       } catch (ex) { WW.toast(ex.message); }
     };
   };
