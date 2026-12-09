@@ -575,6 +575,22 @@ async def api_dock_shift(body: dict, p=Depends(need("dock"))):
     return {"action": action, "name": u["name"]}
 
 
+@app.post("/api/dock/nurses")
+def api_dock_add_nurse(body: dict, request: Request, p=Depends(need("dock"))):
+    """A nurse (or doctor) at the dock adds a new nurse, confirming with their own PIN."""
+    actor, _ = auth.actor_for(p, body, request)
+    name = " ".join(str(body.get("name") or "").split())[:60]
+    if len(name) < 2:
+        raise HTTPException(400, "Enter the new nurse's full name.")
+    if db.q1("SELECT id FROM users WHERE role = 'nurse' AND active = 1 AND lower(name) = lower(?)", name):
+        raise HTTPException(409, f"A nurse named {name} already exists. Ask the admin to reset their PIN if it is lost.")
+    pin = auth.new_pin()
+    db.x("INSERT INTO users (name, role, pin_lookup, created) VALUES (?, 'nurse', ?, ?)",
+         name, db.lookup("pin", pin), time.time())
+    db.audit(actor, "user_added", f"nurse {name} (at {p['name']})")
+    return {"name": name, "pin": pin, "added_by": actor}
+
+
 # ---------------------------------------------------------------- caretaker portal
 @app.post("/api/care/login")
 def api_care_login(body: dict, request: Request, response: Response):

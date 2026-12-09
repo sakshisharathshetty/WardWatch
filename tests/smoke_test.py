@@ -59,6 +59,14 @@ check(dock.post("/api/settings", json={"tick": 1}).status_code == 403, "dock can
 r = dock.post("/api/dock/shift", json={"pin": nurse_pin})
 check(r.status_code == 200 and r.json()["action"] == "in", "nurse checks in with PIN")
 check(any(s["name"] == "Anjali Nair" for s in dock.get("/api/state").json()["on_duty"]), "nurse is on duty")
+check(dock.post("/api/dock/nurses", json={"name": "Rekha Pai", "pin": "0000"}).status_code == 403, "adding a nurse needs a valid PIN")
+r = dock.post("/api/dock/nurses", json={"name": "Rekha Pai", "pin": nurse_pin})
+check(r.status_code == 200 and len(r.json()["pin"]) >= 4 and r.json()["added_by"] == "Nurse Anjali Nair", "nurse adds a nurse at the dock")
+new_pin = r.json()["pin"]
+check(dock.post("/api/dock/nurses", json={"name": "rekha  pai", "pin": nurse_pin}).status_code == 409, "duplicate nurse refused")
+check(dock.post("/api/dock/shift", json={"pin": new_pin}).json()["action"] == "in", "new nurse checks in with her PIN")
+check(dock.post("/api/dock/shift", json={"pin": new_pin}).json()["action"] == "out", "new nurse checks out")
+check(care.post("/api/dock/nurses", json={"name": "X Y", "pin": nurse_pin}).status_code in (401, 403), "only a dock can add nurses this way")
 
 print("Caretaker portal")
 check(care.post("/api/care/login", json={"code": "AAAA-AAAA"}).status_code == 403, "bad caretaker code refused")
