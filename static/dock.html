@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · Nurse dock</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  body { background: #eef1f4; }
+  .dockbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 10px 22px; background: #fff; border-bottom: 1px solid var(--border); }
+  .dockbar .title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .duty { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+  .duty .chip { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 3px 10px; font-weight: 600; }
+  .banner { padding: 12px 22px; font-weight: 600; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .banner.warn { background: var(--orange-soft); color: var(--amber); }
+  .banner.alarm { background: var(--red); color: #fff; animation: flash 1s steps(2) infinite; }
+  .banner.alarm button { background: #fff; color: var(--red); border: 0; }
+  @keyframes flash { 50% { background: #b91c1c; } }
+  main { max-width: none; padding: 18px 22px; }
+  .layout { display: grid; grid-template-columns: 1fr 400px; gap: 18px; align-items: start; }
+  .beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .bed { padding: 16px; }
+  .bed.Alert { border: 2px solid var(--red); }
+  .bed.Watching { border-color: #fcd34d; }
+  .bed .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .bed .name { font-weight: 600; font-size: 15px; }
+  .bed .sub { font-size: 12.5px; color: var(--muted); }
+  .bed .foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .bed .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .side { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; }
+  .pass { border: 2px dashed var(--brand); border-radius: 12px; padding: 16px; text-align: center; margin-top: 12px; }
+  .pass .code { font-family: var(--mono); font-size: 32px; letter-spacing: 3px; color: var(--brand); margin: 6px 0; }
+  .charts .c { margin-bottom: 10px; }
+  .charts .lbl { font-size: 12px; color: var(--muted); }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<!-- not paired yet -->
+<div class="center-page hidden" id="pairView">
+  <form class="panel signin stack" id="pairForm">
+    <h1>🖥️ Pair this nurse dock</h1>
+    <p class="muted" style="margin:0">Do this once per station computer or tablet. Ask the admin for a 6-digit pairing code
+      (Admin → Nurse docks). The dock then stays signed in across shifts; nurses use their own PIN for every action.</p>
+    <div><label for="pairCode">Pairing code</label><input id="pairCode" inputmode="numeric" maxlength="7" autocomplete="off" required style="font-size:22px;letter-spacing:6px;text-align:center"></div>
+    <button class="primary" style="width:100%">Pair dock</button>
+    <div class="err" id="pairErr" role="alert"></div>
+    <a class="small" href="/">← Back</a>
+  </form>
+</div>
+
+<!-- paired -->
+<div id="dockView" class="hidden">
+  <div class="dockbar">
+    <span class="title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg><span id="dockName">Nurse dock</span></span>
+    <div class="duty" id="duty"></div>
+    <button class="primary" id="shiftBtn">Check in / out</button>
+    <span class="spacer"></span>
+    <span id="modelChip" class="status-dot">AI</span>
+    <span id="connChip" class="status-dot">Connecting</span>
+    <button class="small" id="soundBtn">🔇 Tap to enable alarm sound</button>
+    <button class="small" id="fsBtn">Full screen</button>
+    <span id="clock" class="clock"></span>
+  </div>
+  <div id="banners"></div>
+  <main>
+    <div class="layout">
+      <div class="beds" id="beds"></div>
+      <aside class="side grid">
+        <div class="panel"><div class="panel-title"><h2 style="margin:0">Alerts</h2><span class="muted small" id="alertCount"></span></div><div id="alerts"></div></div>
+        <div class="panel"><div class="panel-title"><h2 style="margin:0">Caretaker requests</h2><span class="muted small" id="reqCount"></span></div><div id="requests"></div></div>
+        <div class="panel"><h2 style="margin-bottom:8px">Messages sent to families</h2><div id="family"></div></div>
+        <button class="small" id="unpairBtn" style="justify-self:start">Unpair this dock</button>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="/static/common.js"></script>
+<script>
+  let soundOn = false, lastReqIds = null;
+
+  // ---------------- pairing ----------------
+  pairForm.onsubmit = async (e) => {
+    e.preventDefault();
+    pairErr.textContent = "";
+    try { await WW.api("/api/dock/pair", { code: pairCode.value }); location.reload(); }
+    catch (ex) { pairErr.textContent = ex.message; }
+  };
+
+  // ---------------- rendering ----------------
+  function bedCard(p) {
+    const st = WW.state.status[p.id] || {}, h = WW.state.history[p.id] || [], v = h[h.length - 1];
+    return `<div class="panel bed ${st.state}">
+      <div class="top"><div style="min-width:0"><div class="name">${WW.esc(p.bed)} · ${WW.esc(p.name)}</div>
+        <div class="sub">${p.age}${WW.esc(p.gender)} · ${WW.esc(p.diagnosis)}</div></div>
+        <span class="pill ${st.state}">${st.state || "–"}</span></div>
+      ${WW.vitalTiles(v)}
+      <div class="note">NEWS2 ${st.news2 ?? "–"} · ${WW.esc(st.note || "")}</div>
+      <div class="foot">${WW.presenceChip(p.id)}<span class="spacer"></span>
+        <button class="small" data-trend="${p.id}">Trends</button>
+        <button class="small" data-pass="${p.id}">Caretaker pass</button></div>
+    </div>`;
+  }
+  function renderBeds() { beds.innerHTML = WW.state.patients.map(bedCard).join("") || `<div class="empty">No patients admitted.</div>`; }
+  function renderDuty() {
+    const d = WW.state.on_duty || [];
+    duty.innerHTML = d.length ? `<span class="muted">On duty:</span>` + d.map((s) => `<span class="chip" title="since ${WW.hm(s.started)}">${WW.esc(s.name)}</span>`).join("")
+      : `<span class="muted">No nurse checked in</span>`;
+  }
+  function renderSide() {
+    const open = WW.state.alerts.filter((a) => !a.resolved);
+    alertCount.textContent = open.length ? `${open.length} open` : "";
+    WW.renderAlerts(alerts, open);
+    const openReq = (WW.state.requests || []).filter((r) => r.open);
+    reqCount.textContent = openReq.length ? `${openReq.length} waiting` : "";
+    WW.renderRequests(requests);
+    family.innerHTML = WW.familyList(WW.state.family_updates.slice(0, 5));
+    // new caretaker request -> short chime
+    const ids = new Set(openReq.map((r) => r.id));
+    if (lastReqIds && [...ids].some((i) => !lastReqIds.has(i)) && soundOn) WW.chime(false);
+    lastReqIds = ids;
+  }
+  function renderBanners() {
+    const pending = WW.state.alerts.filter((a) => !a.resolved && !a.acknowledged);
+    const high = pending.some((a) => a.urgency === "high");
+    let html = "";
+    if (pending.length) {
+      html += `<div class="banner alarm" role="alert">⚠ ${pending.map((a) => `${WW.esc(a.bed)} ${WW.esc(a.patient_name)} (${a.urgency.toUpperCase()})`).join(" · ")}
+        — acknowledge with your PIN <button class="small" onclick="document.getElementById('alerts').scrollIntoView()">Show</button></div>`;
+    }
+    if (!(WW.state.on_duty || []).length) html += `<div class="banner warn">No nurse is checked in at a dock: new alerts go straight to the doctor. Tap “Check in / out” and enter your PIN to start your shift.</div>`;
+    banners.innerHTML = html;
+    WW.alarm(soundOn && pending.length > 0, high);
+  }
+  function renderAll() { renderDuty(); renderBeds(); renderSide(); renderBanners(); }
+
+  // ---------------- actions ----------------
+  shiftBtn.onclick = async () => {
+    const pin = await WW.askPin("Check in / out", "Nurse PIN: starts your shift, or ends it if you are already checked in");
+    if (pin === null) return;
+    try { const r = await WW.api("/api/dock/shift", { pin }); WW.toast(r.action === "in" ? `Welcome, ${r.name}. Shift started.` : `Goodbye, ${r.name}. Shift ended.`); }
+    catch (e) { WW.toast(e.message); }
+  };
+  soundBtn.onclick = () => {
+    soundOn = !soundOn && WW.unlockSound();
+    soundBtn.textContent = soundOn ? "🔊 Alarm sound on" : "🔇 Alarm sound off";
+    if (soundOn) WW.beep(880, 120);
+    renderBanners();
+  };
+  fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  unpairBtn.onclick = async () => {
+    if (!confirm("Unpair this dock? The admin will need to give a new pairing code to use it again.")) return;
+    await WW.api("/api/logout", {}); location.reload();
+  };
+
+  function modal(html) {
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal">${html}</div>`;
+    bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-close]")) bg.remove(); });
+    document.body.appendChild(bg);
+    return bg;
+  }
+
+  function openTrends(pid) {
+    const p = WW.patient(pid), h = WW.state.history[pid] || [];
+    modal(`<h2>${WW.esc(p.bed)} · ${WW.esc(p.name)}</h2><div class="muted small" style="margin-bottom:10px">Last ${h.length} readings · dashed line = this patient's usual value · green band = normal range</div>
+      <div class="charts">${WW.VITALS.map((k) => `<div class="c"><div class="lbl">${WW.NAMES[k]} (${WW.UNITS[k]})</div>${WW.chart(h, k, { height: 70, points: 120, baseline: p.baseline[k], showAxis: true })}</div>`).join("")}</div>
+      <button data-close style="width:100%">Close</button>`);
+  }
+
+  function passHtml(r) {
+    return `<div class="pass"><div class="muted small">WardWatch caretaker pass</div><b>${WW.esc(r.name)}</b> for ${WW.esc(r.patient)} · ${WW.esc(r.bed)}
+      <div class="code">${WW.esc(r.code)}</div><div class="small">Open <b>${location.origin}/care</b> on your phone and enter this code.</div></div>`;
+  }
+
+  async function openPass(pid) {
+    const p = WW.patient(pid);
+    const bg = modal(`<h2>Caretaker pass · ${WW.esc(p.name)}</h2>
+      <div class="muted small" style="margin-bottom:10px">A pass lets one family member follow this patient's status from outside the ward. Up to 4 per patient.</div>
+      <div id="cts"></div>
+      <form id="passForm" class="stack" style="margin-top:12px">
+        <div><label>Caretaker name</label><input name="name" required maxlength="60"></div>
+        <div class="row"><div style="flex:1"><label>Relation</label><input name="relation" maxlength="30" placeholder="Son"></div>
+          <div style="flex:1"><label>Phone (optional)</label><input name="phone" maxlength="20" inputmode="tel"></div></div>
+        <button class="primary" style="width:100%">Issue pass</button>
+      </form><div id="passOut"></div>
+      <button data-close style="width:100%;margin-top:10px">Close</button>`);
+    const list = () => {
+      const cs = WW.caretakersOf(pid);
+      bg.querySelector("#cts").innerHTML = cs.length ? cs.map((c) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)">
+          <span><b>${WW.esc(c.name)}</b> <span class="muted small">${WW.esc(c.relation || "")} · ${c.presence === "outside" ? "outside now" : "away"}</span></span>
+          <span class="spacer"></span><button class="small" data-revoke="${c.id}">Revoke</button></div>`).join("") : `<div class="muted small">No active passes.</div>`;
+    };
+    list();
+    bg.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-revoke]");
+      if (!b) return;
+      const pin = await WW.askPin("Revoke caretaker pass");
+      if (pin === null) return;
+      try { await WW.api(`/api/caretakers/${b.dataset.revoke}/revoke`, { pin }); WW.toast("Pass revoked"); setTimeout(list, 300); } catch (ex) { WW.toast(ex.message); }
+    });
+    bg.querySelector("#passForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      const pin = await WW.askPin("Issue caretaker pass");
+      if (pin === null) return;
+      try {
+        const r = await WW.api(`/api/patients/${pid}/caretakers`, { ...f, pin });
+        e.target.reset();
+        bg.querySelector("#passOut").innerHTML = passHtml(r) + `<div class="muted small" style="margin-top:6px">The code is shown only once. Print it or write it down now.</div>
+          <button class="small" id="printBtn" style="margin-top:6px">Print pass</button>`;
+        bg.querySelector("#printBtn").onclick = () => {
+          const w = window.open("", "_blank", "width=420,height=360");
+          w.document.write(`<html><head><title>Caretaker pass</title><link rel="stylesheet" href="/static/common.css"></head><body style="padding:20px">${passHtml(r)}</body></html>`);
+          w.document.close(); setTimeout(() => w.print(), 400);
+        };
+        setTimeout(list, 300);
+      } catch (ex) { WW.toast(ex.message); }
+    };
+  }
+
+  beds.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-trend]"), ps = e.target.closest("[data-pass]");
+    if (t) openTrends(t.dataset.trend);
+    if (ps) openPass(ps.dataset.pass);
+  });
+
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  tick(); setInterval(tick, 10000);
+  setInterval(() => WW.state && renderSide(), 5000);
+
+  WW.on((t) => {
+    if (t === "init") { dockName.textContent = WW.state.me.name; renderAll(); return; }
+    if (["vitals", "status", "mode", "patients", "caretakers"].includes(t)) renderBeds();
+    if (["alert", "family", "request", "patients"].includes(t)) renderSide();
+    if (["alert", "on_duty"].includes(t)) { renderDuty(); renderBanners(); }
+  });
+
+  WW.api("/api/me").then((me) => {
+    if (me.kind !== "dock") throw new Error();
+    dockView.classList.remove("hidden");
+    WW.init(null);
+  }).catch(() => { pairView.classList.remove("hidden"); pairCode.focus(); });
+</script>
+</body>
+</html>

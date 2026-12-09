@@ -7,3 +7,6 @@ __pycache__/
 .idea/
 chroma/
 *.log
+data/wardwatch.db*
+data/credentials.txt
+*.credentials.txt

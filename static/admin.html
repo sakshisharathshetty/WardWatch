@@ -16,7 +16,7 @@
 </head>
 <body>
 <main class="grid">
-  <div class="page-head" style="margin-bottom:0"><div><h1>Admin</h1><p>Alert thresholds, AI model, patients and clinical guidelines.</p></div></div>
+  <div class="page-head" style="margin-bottom:0"><div><h1>Admin</h1><p>Staff accounts, nurse docks, caretaker passes, alert thresholds, AI model, patients and the audit log.</p></div></div>
   <div class="two">
     <div class="panel">
       <h2>Screening ranges</h2>
@@ -30,6 +30,35 @@
       <label>Model name</label>
       <div class="row"><input id="model" style="flex:1"><button class="primary" id="saveModel">Use model</button></div>
       <div id="modelInfo" class="small" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="secretBox" style="border-color:var(--brand-2);background:var(--brand-soft)"></div>
+
+  <div class="panel">
+    <div class="panel-title"><h2 style="margin:0">Staff accounts</h2><span class="muted small">Doctors and admins sign in with a password. Nurses and doctors use a personal PIN at the nurse dock.</span></div>
+    <div class="scroll" style="max-height:320px"><table><thead><tr><th>Name</th><th>Role</th><th>Username</th><th>Status</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+    <form class="form" id="userForm" style="margin-top:14px">
+      <div><label>Name</label><input name="name" required maxlength="60" placeholder="Anita D'Souza"></div>
+      <div><label>Role</label><select name="role" id="roleSel"><option value="nurse">Nurse</option><option value="doctor">Doctor</option><option value="admin">Admin</option></select></div>
+      <div class="pwf hidden"><label>Username</label><input name="username" maxlength="30" autocomplete="off"></div>
+      <div class="pwf hidden"><label>Password (8+ characters)</label><input name="password" type="password" minlength="8" autocomplete="new-password"></div>
+      <div class="w4"><button class="primary">Add staff member</button> <span class="muted small">A PIN is generated for nurses and doctors and shown once.</span></div>
+    </form>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h2>Nurse docks</h2>
+      <div class="muted small" style="margin-bottom:8px">Shared screens at nurse stations. Create a dock, then open <span class="mono">/dock</span> on that device and enter the 6-digit pairing code (valid 15 minutes).</div>
+      <table><thead><tr><th>Dock</th><th>Status</th><th>Last seen</th><th></th></tr></thead><tbody id="docks"></tbody></table>
+      <form class="row" id="dockForm" style="margin-top:10px"><input name="name" required maxlength="60" placeholder="Ward B - Nurse Station" style="flex:1"><button class="primary">Add dock</button></form>
+      <div class="muted small" id="dutyNow" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <h2>Caretaker passes &amp; discharge</h2>
+      <div class="muted small" style="margin-bottom:8px">Each pass gives one family member access to one patient's status from outside the ward. Discharging a patient ends monitoring and cancels their passes.</div>
+      <div id="passes"></div>
     </div>
   </div>
 
@@ -54,6 +83,22 @@
       <div></div>
       <div class="w4"><button class="primary" type="submit">Add patient</button> <span id="addMsg" class="muted small"></span></div>
     </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><h2 style="margin:0">Audit log</h2><button class="small" id="refreshAudit">Refresh</button></div>
+    <div class="scroll"><table><thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody id="audit"></tbody></table></div>
+  </div>
+
+  <div class="two">
+  <div class="panel">
+    <h2>Change my password</h2>
+    <form class="row" id="pwForm"><input name="old" type="password" placeholder="Current password" required autocomplete="current-password" style="flex:1"><input name="new" type="password" placeholder="New password (8+)" minlength="8" required autocomplete="new-password" style="flex:1"><button class="primary">Change</button></form>
+  </div>
+  <div class="panel">
+    <h2>Discharged patients</h2>
+    <div id="discharged" class="small"></div>
+  </div>
   </div>
 
   <div class="panel">
@@ -118,7 +163,88 @@
     } catch (err) { addMsg.textContent = err.message; }
   };
 
+  // ---------------- staff, docks, passes, audit ----------------
+  let OV = null;
+  const showSecret = (html) => { secretBox.innerHTML = html + ` <button class="small" onclick="secretBox.classList.add('hidden')">Done</button>`; secretBox.classList.remove("hidden"); secretBox.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  async function loadOverview() { OV = await WW.api("/api/admin/overview"); renderOverview(); }
+  function renderOverview() {
+    users.innerHTML = OV.users.map((u) => `<tr><td>${WW.esc(u.name)}</td><td>${u.role}</td><td class="mono">${WW.esc(u.username || "–")}</td>
+      <td>${u.active ? '<span class="badge ok">active</span>' : '<span class="badge">inactive</span>'}</td>
+      <td style="text-align:right;white-space:nowrap">${u.role !== "admin" ? `<button class="small" data-u="${u.id}" data-a="reset_pin">New PIN</button>` : ""}
+        ${u.role !== "nurse" ? `<button class="small" data-u="${u.id}" data-a="reset_password">New password</button>` : ""}
+        ${u.id === WW.state.me.user_id ? "" : `<button class="small" data-u="${u.id}" data-a="${u.active ? "deactivate" : "activate"}">${u.active ? "Deactivate" : "Activate"}</button>`}</td></tr>`).join("");
+    docks.innerHTML = OV.docks.map((d) => `<tr><td>${WW.esc(d.name)}</td>
+      <td>${!d.active ? '<span class="badge">revoked</span>' : d.paired ? '<span class="badge ok">paired</span>' : d.pairing_open ? '<span class="badge up">waiting for code</span>' : '<span class="badge">not paired</span>'}</td>
+      <td>${d.last_seen ? WW.ago(d.last_seen) : "–"}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="small" data-d="${d.id}" data-a="new_code">${d.paired ? "Re-pair" : "Pairing code"}</button>
+        ${d.active ? `<button class="small" data-d="${d.id}" data-a="revoke">Revoke</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No docks yet.</td></tr>`;
+    dutyNow.textContent = OV.on_duty.length ? "On duty now: " + OV.on_duty.map((s) => `${s.name} (since ${WW.hm(s.started)})`).join(", ") : "No nurse is checked in at any dock.";
+    audit.innerHTML = OV.audit.map((a) => `<tr><td style="white-space:nowrap">${new Date(a.t * 1000).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td><td>${WW.esc(a.actor)}</td><td class="mono small">${WW.esc(a.action)}</td><td>${WW.esc(a.detail)}</td></tr>`).join("");
+    discharged.innerHTML = OV.discharged.length ? OV.discharged.map((d) => `<div>${WW.esc(d.id)} · ${WW.esc(d.name)} · ${WW.esc(d.bed)} · discharged ${new Date(d.discharged * 1000).toLocaleString()}</div>`).join("") : `<span class="muted">None yet.</span>`;
+  }
+  function renderPasses() {
+    passes.innerHTML = WW.state.patients.map((p) => `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <div class="row"><b>${WW.esc(p.bed)} · ${WW.esc(p.name)}</b><span class="spacer"></span>
+        <button class="small" data-issue="${p.id}">Issue pass</button><button class="small" data-discharge="${p.id}">Discharge</button></div>
+      <div class="small" style="margin-top:4px">${WW.caretakersOf(p.id).map((c) => `<span class="badge" style="margin:2px 4px 2px 0">${WW.esc(c.name)}${c.relation ? ` (${WW.esc(c.relation)})` : ""} · ${c.presence === "outside" ? "outside" : "away"} <a href="#" data-revoke="${c.id}" title="Revoke pass">✕</a></span>`).join("") || '<span class="muted">No passes</span>'}</div></div>`).join("");
+  }
+  roleSel.onchange = () => document.querySelectorAll(".pwf").forEach((el) => el.classList.toggle("hidden", roleSel.value === "nurse"));
+  userForm.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await WW.api("/api/admin/users", Object.fromEntries(new FormData(userForm)));
+      showSecret(`Added <b>${WW.esc(r.name)}</b> (${r.role}).${r.pin ? ` Their dock PIN is <span class="mono" style="font-size:18px"><b>${r.pin}</b></span>. It is shown only once.` : ""}`);
+      userForm.reset(); roleSel.onchange(); loadOverview();
+    } catch (ex) { WW.toast(ex.message); }
+  };
+  users.onclick = async (e) => {
+    const b = e.target.closest("[data-u]"); if (!b) return;
+    const body = { action: b.dataset.a };
+    if (b.dataset.a === "reset_password") { body.password = prompt("New password (at least 8 characters):"); if (!body.password) return; }
+    if (b.dataset.a === "deactivate" && !confirm("Deactivate this account? They are signed out and their shift is ended.")) return;
+    try { const r = await WW.api(`/api/admin/users/${b.dataset.u}`, body); if (r.pin) showSecret(`New PIN: <span class="mono" style="font-size:18px"><b>${r.pin}</b></span> (shown only once).`); else WW.toast("Saved"); loadOverview(); }
+    catch (ex) { WW.toast(ex.message); }
+  };
+  dockForm.onsubmit = async (e) => {
+    e.preventDefault();
+    try { const r = await WW.api("/api/admin/docks", Object.fromEntries(new FormData(dockForm))); dockForm.reset();
+      showSecret(`Dock <b>${WW.esc(r.name)}</b> created. On the station device open <span class="mono">${location.origin}/dock</span> and enter pairing code <span class="mono" style="font-size:20px;letter-spacing:3px"><b>${r.code}</b></span> within 15 minutes.`); loadOverview(); }
+    catch (ex) { WW.toast(ex.message); }
+  };
+  docks.onclick = async (e) => {
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    if (!confirm(b.dataset.a === "revoke" ? "Revoke this dock? It is signed out immediately." : "Create a new pairing code? The device currently paired is signed out.")) return;
+    try { const r = await WW.api(`/api/admin/docks/${b.dataset.d}`, { action: b.dataset.a });
+      if (r.code) showSecret(`Pairing code: <span class="mono" style="font-size:20px;letter-spacing:3px"><b>${r.code}</b></span> (valid 15 minutes, single use).`); else WW.toast("Dock revoked"); loadOverview(); }
+    catch (ex) { WW.toast(ex.message); }
+  };
+  passes.onclick = async (e) => {
+    const iss = e.target.closest("[data-issue]"), dis = e.target.closest("[data-discharge]"), rev = e.target.closest("[data-revoke]");
+    try {
+      if (iss) {
+        const name = prompt("Caretaker's name:"); if (!name) return;
+        const relation = prompt("Relation to the patient (e.g. Son):") || "";
+        const r = await WW.api(`/api/patients/${iss.dataset.issue}/caretakers`, { name, relation });
+        showSecret(`Caretaker pass for <b>${WW.esc(r.name)}</b> (${WW.esc(r.patient)}, ${WW.esc(r.bed)}): open <span class="mono">${location.origin}/care</span> and enter <span class="mono" style="font-size:20px;letter-spacing:3px"><b>${WW.esc(r.code)}</b></span>. Shown only once.`);
+      }
+      if (rev) { e.preventDefault(); if (!confirm("Revoke this caretaker pass?")) return; await WW.api(`/api/caretakers/${rev.dataset.revoke}/revoke`, {}); WW.toast("Pass revoked"); }
+      if (dis) {
+        const p = WW.patient(dis.dataset.discharge);
+        if (!confirm(`Discharge ${p.name}? Monitoring stops and caretaker passes are cancelled.`)) return;
+        await WW.api(`/api/patients/${p.id}/discharge`, {}); WW.toast(`${p.name} discharged`); loadOverview();
+      }
+    } catch (ex) { WW.toast(ex.message); }
+  };
+  refreshAudit.onclick = loadOverview;
+  pwForm.onsubmit = async (e) => {
+    e.preventDefault();
+    try { await WW.api("/api/me/password", Object.fromEntries(new FormData(pwForm))); pwForm.reset(); WW.toast("Password changed"); }
+    catch (ex) { WW.toast(ex.message); }
+  };
+
   WW.on((t) => {
+    if (["init", "patients", "caretakers"].includes(t)) renderPasses();
+    if (t === "init" || t === "on_duty") loadOverview();
     if (t === "init") { renderRanges(WW.state.settings.screen); renderModel(); renderGuides(); }
     if (t === "model" || t === "settings") renderModel();
   });

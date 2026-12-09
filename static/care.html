@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>WardWatch · Caretaker</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  body { background: #f1f4f6; font-size: 15px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 6px 2px 14px; }
+  .head .logo { font-size: 15px; }
+  .enable + .status { margin-top: 14px; }
+  .status { border-radius: 18px; padding: 22px 20px; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .status.stable { background: linear-gradient(135deg, #15803d, #16a34a); }
+  .status.attending { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+  .status.nurse { background: linear-gradient(135deg, #c2410c, #ea580c); }
+  .status.doctor { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+  .status .lbl { font-size: 12.5px; opacity: .85; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .status h1 { font-size: 23px; margin: 6px 0 8px; color: #fff; }
+  .status p { margin: 0; opacity: .95; line-height: 1.5; }
+  .status .t { font-size: 12.5px; opacity: .8; margin-top: 10px; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-top: 14px; border: 1px solid var(--border); }
+  .card h2 { font-size: 15px; margin-bottom: 10px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg button { padding: 12px 8px; }
+  .kinds { display: grid; gap: 8px; }
+  .kinds button { text-align: left; padding: 12px 14px; }
+  .msg { padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 8px; }
+  .msg .src { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .enable { background: #fffbeb; border-color: #fde68a; }
+  .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 22px; color: #fff; text-align: center; background: #b91c1c; animation: pulse 1.2s infinite; }
+  .overlay.nurse { background: #c2410c; }
+  .overlay h1 { color: #fff; font-size: 28px; }
+  .overlay button { background: #fff; color: #111; border: 0; font-size: 18px; padding: 14px 26px; border-radius: 14px; margin-top: 18px; }
+  @keyframes pulse { 50% { filter: brightness(1.15); } }
+  .codein { font-size: 26px; letter-spacing: 4px; text-align: center; font-family: var(--mono); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<!-- sign in -->
+<div class="center-page hidden" id="loginView">
+  <form class="panel signin stack" id="loginForm">
+    <h1>👪 Caretaker portal</h1>
+    <p class="muted" style="margin:0">Enter the access code printed on the caretaker pass the nurse gave you. You will get live updates
+      about your patient and an alert on this phone if their condition changes.</p>
+    <div><label for="code">Access code</label><input id="code" class="codein" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX" required></div>
+    <button class="primary" style="width:100%;padding:12px">Continue</button>
+    <div class="err" id="loginErr" role="alert"></div>
+    <a class="small" href="/">← Back</a>
+  </form>
+</div>
+
+<!-- portal -->
+<div class="wrap hidden" id="careView">
+  <div class="head">
+    <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>WardWatch</span>
+    <span class="spacer"></span><span id="conn" class="status-dot">Connecting</span>
+    <button class="small" id="logout">Sign out</button>
+  </div>
+
+  <div class="card enable" id="enableCard">
+    <b>Turn on alerts for this phone</b>
+    <p class="small muted" style="margin:4px 0 10px">So that this phone rings and vibrates if your patient needs attention. Keep this page open; you can lock the screen on most phones.</p>
+    <button class="primary" id="enableBtn" style="width:100%">🔔 Turn on alerts</button>
+  </div>
+
+  <div class="status stable" id="statusCard" aria-live="assertive"></div>
+
+  <div class="card">
+    <h2>Where are you?</h2>
+    <div class="seg"><button id="pOut">🚪 Waiting outside the ward</button><button id="pAway">🚶 Stepped away</button></div>
+    <div class="small muted" id="presenceNote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Call the nurse</h2>
+    <div class="kinds" id="kinds"></div>
+    <textarea id="reqText" rows="2" maxlength="300" placeholder="Add a short note (optional)" style="margin-top:8px;min-height:60px"></textarea>
+    <div id="reqList" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Messages from the care team</h2>
+    <div id="msgs"></div>
+  </div>
+  <p class="small muted" style="text-align:center;margin-top:18px">For emergencies inside the hospital, speak to any staff member directly.</p>
+</div>
+
+<div class="overlay hidden" id="overlay" role="alertdialog"><div><div style="font-size:54px">⚠️</div><h1 id="ovHead"></h1><p id="ovText"></p><button id="ovOk">OK, I'm here</button></div></div>
+
+<script src="/static/common.js"></script>
+<script>
+  let S = null, alertsOn = false, lastSig = null, ring = null;
+  const LVL = { stable: "All well", attending: "Care team with patient", nurse: "Attention needed", doctor: "Urgent attention" };
+
+  // ---------------- sign in ----------------
+  code.addEventListener("input", () => {
+    const raw = code.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    code.value = raw.length > 4 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw;
+  });
+  loginForm.onsubmit = async (e) => {
+    e.preventDefault(); loginErr.textContent = "";
+    try { WW.unlockSound(); await WW.api("/api/care/login", { code: code.value }); start(); }
+    catch (ex) { loginErr.textContent = ex.message; }
+  };
+  logout.onclick = async () => { if (!confirm("Sign out? You will stop receiving alerts on this phone.")) return; await WW.api("/api/logout", {}); location.reload(); };
+
+  // ---------------- rendering ----------------
+  function renderStatus() {
+    const v = S.view;
+    statusCard.className = `status ${v.level}`;
+    statusCard.innerHTML = `<div class="lbl">${WW.esc(v.bed)} · ${WW.esc(LVL[v.level])}</div><h1>${WW.esc(v.headline)}</h1><p>${WW.esc(v.detail)}</p>
+      <div class="t">Updated ${WW.hm(v.t)}${v.since ? ` · alert since ${WW.hm(v.since)}` : ""}</div>`;
+    document.title = (v.level === "stable" || v.level === "attending") ? "WardWatch · Caretaker" : `⚠ ${LVL[v.level]} · WardWatch`;
+  }
+  function renderPresence() {
+    const p = S.me.presence;
+    pOut.className = p === "outside" ? "active" : ""; pAway.className = p === "away" ? "active" : "";
+    presenceNote.textContent = p === "outside" ? `The nurses can see you are waiting outside${S.me.presence_time ? ` (since ${WW.hm(S.me.presence_time)})` : ""}.`
+      : p === "away" ? "The nurses know you have stepped away. You will still get alerts here." : "Let the nurses know if you are outside the ward.";
+  }
+  function renderKinds() {
+    kinds.innerHTML = Object.entries(S.kinds).map(([k, label]) => `<button data-kind="${k}">${WW.esc(label)}</button>`).join("");
+  }
+  function renderRequests() {
+    reqList.innerHTML = S.requests.slice(0, 6).map((r) => `<div class="msg"><div class="src">You asked · ${WW.hm(r.created)} · ${r.open ? "waiting for reply" : "answered"}</div>
+      ${WW.esc(r.kind_label)}${r.text ? `: <i>${WW.esc(r.text)}</i>` : ""}
+      ${r.open ? "" : `<div style="margin-top:6px"><b>${WW.esc(r.replied_by)}:</b> ${WW.esc(r.reply)}</div>`}</div>`).join("");
+  }
+  function renderMsgs() {
+    msgs.innerHTML = S.messages.length ? S.messages.map((m) => `<div class="msg"><div class="src">${WW.esc(m.approved_by || "Ward team")} · ${WW.time(m.approved_time)}</div>${WW.esc(m.message)}</div>`).join("")
+      : `<div class="muted small">No messages yet. Messages approved by the nurse or doctor will appear here.</div>`;
+  }
+  function renderAll() { renderStatus(); renderPresence(); renderKinds(); renderRequests(); renderMsgs(); }
+
+  // ---------------- alerts on this phone ----------------
+  enableBtn.onclick = async () => {
+    alertsOn = WW.unlockSound();
+    WW.chime(false);
+    navigator.vibrate?.(200);
+    if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) { /* ignore */ } }
+    enableCard.classList.add("hidden");
+    localStorage.setItem("ww_alerts", "1");
+    WW.toast("Alerts are on for this phone");
+  };
+  function notify(v) {
+    const urgent = v.level === "doctor";
+    overlay.className = `overlay ${v.level}`;
+    ovHead.textContent = v.headline; ovText.textContent = v.detail;
+    navigator.vibrate?.([400, 200, 400, 200, 400]);
+    if (alertsOn) {
+      WW.chime(urgent);
+      clearInterval(ring);
+      let n = 0;
+      ring = setInterval(() => { if (++n > 12) return clearInterval(ring); WW.chime(urgent); navigator.vibrate?.([400, 200, 400]); }, 5000);
+    }
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try { new Notification("WardWatch: " + v.headline, { body: v.detail, tag: "wardwatch", requireInteraction: true }); } catch (e) { /* ignore */ }
+    }
+  }
+  ovOk.onclick = () => { overlay.classList.add("hidden"); clearInterval(ring); };
+
+  function onStatus(v) {
+    S.view = v;
+    const sig = `${v.level}|${v.alert_id}`;
+    if (lastSig !== null && sig !== lastSig && (v.level === "nurse" || v.level === "doctor")) notify(v);
+    if (v.level === "stable" || v.level === "attending") { overlay.classList.add("hidden"); clearInterval(ring); }
+    if (lastSig !== null && sig !== lastSig && v.level === "attending") { WW.beep(660, 150); navigator.vibrate?.(150); }
+    lastSig = sig;
+    renderStatus();
+  }
+
+  // ---------------- actions ----------------
+  async function setPresence(p) {
+    try { await WW.api("/api/care/presence", { presence: p }); S.me.presence = p; S.me.presence_time = Date.now() / 1000; renderPresence(); }
+    catch (e) { WW.toast(e.message); }
+  }
+  pOut.onclick = () => setPresence("outside");
+  pAway.onclick = () => setPresence("away");
+  kinds.onclick = async (e) => {
+    const b = e.target.closest("[data-kind]");
+    if (!b) return;
+    try {
+      await WW.api("/api/care/request", { kind: b.dataset.kind, text: reqText.value });
+      reqText.value = ""; WW.toast("Sent. A nurse will reply here.");
+    } catch (ex) { WW.toast(ex.message); }
+  };
+
+  // ---------------- live connection ----------------
+  function connect() {
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?as=care`);
+    ws.onopen = async () => {
+      conn.className = "status-dot ok"; conn.textContent = "Live";
+      try { const fresh = await WW.api("/api/care/state"); S = fresh; renderAll(); } catch (e) { /* ignore */ }
+    };
+    ws.onmessage = (ev) => {
+      const { type, data } = JSON.parse(ev.data);
+      if (!S) return;
+      if (type === "care_status") onStatus(data);
+      if (type === "care_message") { S.messages.unshift(data); renderMsgs(); WW.beep(740, 140); navigator.vibrate?.(150); WW.toast("New message from the care team"); }
+      if (type === "care_request") {
+        const i = S.requests.findIndex((r) => r.id === data.id);
+        if (i >= 0) S.requests[i] = data; else S.requests.unshift(data);
+        renderRequests();
+        if (!data.open) { WW.beep(740, 140); WW.toast(`${data.replied_by} replied`); }
+      }
+      if (type === "care_ended") { alert(data.reason === "discharged" ? "Your patient has been discharged. This pass is no longer active." : "This caretaker pass has been revoked by the ward."); location.reload(); }
+    };
+    ws.onclose = (ev) => {
+      conn.className = "status-dot bad"; conn.textContent = "Reconnecting";
+      if (ev.code === 4401) return location.reload();
+      setTimeout(connect, 2000);
+    };
+  }
+
+  async function start() {
+    S = await WW.api("/api/care/state");
+    loginView.classList.add("hidden"); careView.classList.remove("hidden");
+    lastSig = `${S.view.level}|${S.view.alert_id}`;
+    if (localStorage.getItem("ww_alerts")) enableBtn.textContent = "🔔 Tap to re-enable alert sound";
+    renderAll();
+    connect();
+  }
+  start().catch(() => { loginView.classList.remove("hidden"); code.focus(); });
+</script>
+</body>
+</html>

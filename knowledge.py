@@ -38,6 +38,9 @@ class KnowledgeBase:
                        for i in range(len(paras))],
         )
 
+    def remove_patient(self, patient_id: str):
+        self.records.delete(where={"patient_id": patient_id})
+
     def load_guidelines(self):
         ids, docs, metas = [], [], []
         for path in sorted(GUIDELINES_DIR.glob("*.md")):

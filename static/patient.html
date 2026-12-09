@@ -85,6 +85,7 @@
 
   function renderModes() {
     const p = WW.patient(pid);
+    if (WW.state.me.role !== "admin") { modes.innerHTML = `<span class="muted small">Scenario buttons are for the admin's demo simulator.</span>`; return; }
     modes.innerHTML = WW.state.modes.map((m) => `<button class="small ${p.mode === m.id ? "active" : ""}" data-mode="${m.id}">${m.label}</button>`).join("");
   }
 

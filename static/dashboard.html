@@ -40,6 +40,10 @@
         <div id="alerts"></div>
       </div>
       <div class="panel">
+        <h2 style="margin-bottom:10px">Caretaker requests <span class="count" id="reqCount">0</span></h2>
+        <div id="requests"></div>
+      </div>
+      <div class="panel">
         <h2 style="margin-bottom:10px">Family updates</h2>
         <div id="family"></div>
       </div>
@@ -65,7 +69,7 @@
         <div><div class="lbl">SpO₂</div>${WW.chart(h, "spo2", { height: 44, baseline: p.baseline.spo2 })}</div>
         <div><div class="lbl">Heart rate</div>${WW.chart(h, "hr", { height: 44, baseline: p.baseline.hr })}</div>
       </div>
-      <div class="note">${WW.esc(st.note || "")}</div>
+      <div class="note">${WW.esc(st.note || "")}<div style="margin-top:6px">${WW.presenceChip(p.id)}</div></div>
     </div>`;
   }
 
@@ -80,6 +84,8 @@
     alertCount.textContent = open.length;
     WW.renderAlerts(document.getElementById("alerts"), showResolved.checked ? WW.state.alerts : open);
     document.getElementById("family").innerHTML = WW.familyList(WW.state.family_updates);
+    reqCount.textContent = (WW.state.requests || []).filter((r) => r.open).length;
+    WW.renderRequests(document.getElementById("requests"));
   }
   beds.addEventListener("click", (e) => {
     const card = e.target.closest(".bed");
@@ -89,8 +95,8 @@
   setInterval(() => WW.state && renderSide(), 5000);
 
   WW.on((t) => {
-    if (["init", "vitals", "status", "mode", "patients", "settings"].includes(t)) renderBeds();
-    if (["init", "alert", "family", "patients"].includes(t)) renderSide();
+    if (["init", "vitals", "status", "mode", "patients", "settings", "caretakers"].includes(t)) renderBeds();
+    if (["init", "alert", "family", "patients", "request"].includes(t)) renderSide();
   });
   WW.init("/dashboard");
 </script>

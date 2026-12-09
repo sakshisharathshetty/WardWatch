@@ -55,10 +55,28 @@ chmod +x setup.sh run.sh
 
 On a Mac the virtual environment is created in `~/wardwatch-venv` (outside iCloud-synced folders, which can break it).
 
+## First start: your sign-in details
+
+The first time WardWatch starts it creates its database (`data/wardwatch.db`) and prints, and saves to
+`data/credentials.txt`:
+
+- the **admin** username and password (sign in at `/login`),
+- a **doctor** login and PIN,
+- two **nurse PINs** and a **pairing code** for the first nurse dock (open `/dock` on the nurse-station screen),
+- one **caretaker code** per patient (family members open `/care`).
+
+Keep that file private. Add or change staff, docks and caretaker passes later in **Admin**. To start over with new
+credentials, stop WardWatch and delete `data/wardwatch.db*` (this also deletes all history).
+
+## Opening it on phones (caretaker portal)
+
+Start with `WARDWATCH_HOST=0.0.0.0 ./run.sh` (Windows: `set WARDWATCH_HOST=0.0.0.0` then `run.bat`) and open
+`http://<laptop-IP>:8000/care` on a phone on the same Wi-Fi. On a Mac, find the IP with `ipconfig getifaddr en0`.
+
 ## Checking it works
 
-- Top bar shows a green **AI: granite4.1:3b** chip → Granite is being used.
-  An amber **Using rules** chip means Ollama is not running or the model is not downloaded: open the Ollama app,
+- Top bar shows a green **AI online** chip → Granite is being used.
+  An amber **AI offline** chip means Ollama is not running or the model is not downloaded: open the Ollama app,
   or run `ollama pull granite4.1:3b`. WardWatch still works with its backup rules.
 - Top bar shows green **Live** → the page is receiving live readings.
 
@@ -77,6 +95,6 @@ Then run `setup.bat` again only if `requirements.txt` changed.
 |---|---|
 | `'python' is not recognized` | Reinstall Python and tick "Add python.exe to PATH", then open a new window. |
 | Port 8000 already in use | Close the other WardWatch window, or start with `set WARDWATCH_PORT=8080` then `run.bat`. |
-| Amber "Using rules" chip | Open the Ollama app; check `ollama list` shows `granite4.1:3b`. |
+| Amber "AI offline" chip | Open the Ollama app; check `ollama list` shows `granite4.1:3b`. |
 | First answer from Granite is slow | Normal: the model is loading into memory. Later answers are faster. |
 | Want to show it on a phone on the same Wi-Fi | `set WARDWATCH_HOST=0.0.0.0` before `run.bat`, then open `http://<laptop-IP>:8000`. |

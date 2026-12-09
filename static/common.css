@@ -169,7 +169,7 @@ td.bad { color: var(--red); font-weight: 600; }
 .scroll { max-height: 420px; overflow: auto; }
 pre { font-family: var(--mono) !important; }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .topbar { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 10px; }
   .tabs { order: 3; flex: 1 1 100%; }
   .topright { margin-left: auto; }
@@ -177,3 +177,26 @@ pre { font-family: var(--mono) !important; }
   .vitals { grid-template-columns: repeat(3, 1fr); }
   .vtile { border-bottom: 1px solid var(--border); }
 }
+
+/* ---------- modal & PIN pad ---------- */
+.modal-bg { position: fixed; inset: 0; z-index: 60; background: rgba(17, 24, 39, .45); display: grid; place-items: center; padding: 16px; }
+.modal { background: var(--panel); border-radius: 16px; padding: 22px; width: min(420px, 100%); box-shadow: 0 20px 50px rgba(17, 24, 39, .25); max-height: 92vh; overflow: auto; }
+.pinpad { width: min(320px, 100%); text-align: center; }
+.pin-input { font-size: 28px; letter-spacing: 12px; text-align: center; margin: 14px 0 10px; font-family: var(--mono); }
+.pinpad .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pinpad .keys button { font-size: 20px; padding: 14px 0; }
+.shake { animation: shake .3s; border-color: var(--red) !important; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* ---------- caretaker requests ---------- */
+.req { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+.req.open { border-color: #bfdbfe; background: #f8fbff; }
+.req .row { gap: 6px; }
+
+/* ---------- sign-in pages ---------- */
+.center-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.signin { width: min(400px, 100%); }
+.signin h1 { display: flex; align-items: center; gap: 8px; }
+.signin .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; }
+.stack > * + * { margin-top: 12px; }
+#meChip { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }

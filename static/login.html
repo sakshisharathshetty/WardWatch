@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch · Staff sign in</title>
+<link rel="stylesheet" href="/static/common.css">
+</head>
+<body>
+<div class="center-page">
+  <form class="panel signin stack" id="form">
+    <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>Staff sign in</h1>
+    <p class="muted" style="margin:0">For doctors and administrators. Nurses use the <a href="/dock">nurse dock</a>; family members use the <a href="/care">caretaker portal</a>.</p>
+    <div><label for="u">Username</label><input id="u" autocomplete="username" required autofocus></div>
+    <div><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+    <button class="primary" style="width:100%">Sign in</button>
+    <div class="err" id="err" role="alert"></div>
+    <a class="small" href="/">← Back</a>
+  </form>
+</div>
+<script src="/static/common.js"></script>
+<script>
+  const next = new URLSearchParams(location.search).get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  WW.api("/api/me").then((me) => { if (me.kind === "staff") location.href = safeNext || "/dashboard"; }).catch(() => {});
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    try {
+      await WW.api("/api/login", { username: u.value, password: p.value });
+      location.href = safeNext || "/dashboard";
+    } catch (ex) { err.textContent = ex.message; p.value = ""; p.focus(); }
+  };
+</script>
+</body>
+</html>

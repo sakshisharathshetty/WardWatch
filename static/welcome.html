@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardWatch</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  main { max-width: 1040px; }
+  .hero { padding: 40px 0 28px; }
+  .hero h1 { font-size: 36px; letter-spacing: -0.02em; max-width: 720px; }
+  .hero p { font-size: 16px; color: var(--muted); max-width: 680px; margin: 10px 0 0; }
+  .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .door { display: flex; flex-direction: column; gap: 8px; color: var(--text); transition: border-color .15s, transform .15s; }
+  .door:hover { text-decoration: none; border-color: var(--brand-2); transform: translateY(-2px); }
+  .door .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 20px; }
+  .door p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .door .go { margin-top: auto; color: var(--brand); font-weight: 600; font-size: 13px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .flow .n { font-family: var(--mono); color: var(--brand); font-size: 12px; }
+  .flow p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .live { display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 18px; }
+  .live b { color: var(--text); }
+  @media (max-width: 800px) { .doors, .flow { grid-template-columns: 1fr; } .hero h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="logo" href="/"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4 3 8 2-4h7"/></svg><span>WardWatch</span></a></header>
+<main class="grid">
+  <section class="hero">
+    <h1>Families wait outside. WardWatch keeps them, and the nurses, informed.</h1>
+    <p>Caretakers are not allowed into critical care units and wards. WardWatch watches every patient's vital signs,
+      uses a local AI to judge what a change means for that patient, and alerts the nurse, the doctor and the caretaker
+      waiting outside at the same moment.</p>
+    <div class="live" id="live"></div>
+  </section>
+
+  <section class="doors">
+    <a class="panel door" href="/login">
+      <div class="ic">🩺</div><h2>Doctor / Admin</h2>
+      <p>Sign in with your username and password to see the ward dashboard, AI decisions and settings.</p>
+      <span class="go">Staff sign in →</span>
+    </a>
+    <a class="panel door" href="/dock">
+      <div class="ic">🖥️</div><h2>Nurse dock</h2>
+      <p>The shared screen at the nurse station. Paired once by the admin; nurses check in and confirm actions with their PIN.</p>
+      <span class="go">Open nurse dock →</span>
+    </a>
+    <a class="panel door" href="/care">
+      <div class="ic">👪</div><h2>Patient caretaker</h2>
+      <p>Enter the access code from your caretaker pass to get live updates and alerts about your patient.</p>
+      <span class="go">Caretaker portal →</span>
+    </a>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-bottom:14px">How it works</h2>
+    <div class="flow">
+      <div><div class="n">01 · MONITOR</div><b>Vitals every 2 seconds</b><p>Heart rate, SpO₂, blood pressure, breathing and temperature for every bed.</p></div>
+      <div><div class="n">02 · UNDERSTAND</div><b>AI with the patient's record</b><p>IBM Granite, running on this computer, reads the patient's history and clinical guidelines.</p></div>
+      <div><div class="n">03 · ALERT</div><b>Right person, right time</b><p>Nurse dock alarm; doctor too if urgent or not acknowledged in time.</p></div>
+      <div><div class="n">04 · INFORM</div><b>Caretaker outside</b><p>Plain-language alert on their phone, staff-approved updates, and a "call the nurse" button.</p></div>
+    </div>
+  </section>
+  <p class="muted small" style="text-align:center">Student prototype for demonstration. Simulated vital signs and fictional patients. Not a medical device.</p>
+</main>
+<script>
+  fetch("/api/public/summary").then((r) => r.json()).then((s) => {
+    document.getElementById("live").innerHTML =
+      `<span><b>${s.patients}</b> patients monitored</span><span><b>${s.open_alerts}</b> open alerts</span>` +
+      `<span class="status-dot ${s.model.available ? "ok" : "warn"}">AI ${s.model.available ? "online (" + s.model.model + ")" : "offline: backup rules"}</span>`;
+  }).catch(() => {});
+</script>
+</body>
+</html>
