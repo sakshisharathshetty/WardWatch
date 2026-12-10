@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 import auth
 import db
-from agent import DEFAULT_SCREEN, WardAgent, find_abnormal, model_status, news2
+from agent import DEFAULT_SCREEN, WardAgent, find_abnormal, find_concerns, model_status, news2, safety_rules
 from auth import need
 from knowledge import KnowledgeBase
 from simulator import MODES, Monitor, mode_label
@@ -244,7 +244,7 @@ async def run_agent(pid: str, vitals: dict, manual=False):
         else:
             status[pid]["note"] = f"Keep watching: {decision['reason']}"
     else:
-        status[pid]["note"] = "All vitals inside screening ranges."
+        status[pid]["note"] = "All vitals normal for this patient."
     runs.appendleft(run)
     db.save_json("runs", run["id"], pid, run)
     await broadcast("agent_run", run)
@@ -320,7 +320,9 @@ async def monitoring_loop():
             v["t"] = now
             history[pid].append(v)
             rows.append((pid, now, v["hr"], v["spo2"], v["sbp"], v["rr"], v["temp"]))
-            findings = find_abnormal(v, settings["screen"])
+            findings = find_concerns(v, settings["screen"], patients[pid]["baseline"])
+            if not findings and safety_rules(v):
+                findings = find_abnormal(v, settings["screen"])
             st = status[pid]
             st["news2"] = news2(v)
             a = open_alert(pid)
@@ -338,7 +340,7 @@ async def monitoring_loop():
                     a = None
             st["state"] = "Alert" if a else ("Watching" if findings else "Stable")
             if not findings and not a and calm_ticks[pid] >= 3:
-                st["note"] = "All vitals inside screening ranges."
+                st["note"] = "All vitals normal for this patient."
             batch.append({"patient_id": pid, "vitals": v, "abnormal": [f["vital"] for f in findings],
                           "status": dict(st)})
             if findings and now - last_check.get(pid, 0) >= settings["agent_cooldown"] and pid not in in_flight:

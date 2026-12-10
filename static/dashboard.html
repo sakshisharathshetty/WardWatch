@@ -64,7 +64,7 @@
         </div>
         <span class="pill ${st.state}">${st.state || "–"}</span>
       </div>
-      ${WW.vitalTiles(v)}
+      ${WW.vitalTiles(v, p)}
       <div class="trends">
         <div><div class="lbl">SpO₂</div>${WW.chart(h, "spo2", { height: 44, baseline: p.baseline.spo2 })}</div>
         <div><div class="lbl">Heart rate</div>${WW.chart(h, "hr", { height: 44, baseline: p.baseline.hr })}</div>

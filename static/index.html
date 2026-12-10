@@ -107,7 +107,7 @@
     const s = WW.state;
     wardList.innerHTML = s.patients.map((p) => {
       const st = s.status[p.id] || {}, v = WW.latest(p.id);
-      const num = (k, cls = "") => `<div class="num ${cls} ${v && WW.isBad(k, v[k]) ? "bad" : ""}">${v ? WW.fmt(k, v[k]) : "–"}${k === "spo2" ? "%" : ""}</div>`;
+      const num = (k, cls = "") => `<div class="num ${cls} ${v && WW.isBad(k, v[k], p) ? "bad" : ""}">${v ? WW.fmt(k, v[k]) : "–"}${k === "spo2" ? "%" : ""}</div>`;
       return `<a class="bedrow" href="/patient?id=${p.id}">
         <div style="min-width:0"><div class="nm">${WW.esc(p.name)} <span class="muted" style="font-weight:400">· ${WW.esc(p.bed)}</span></div><div class="dx">${WW.esc(p.diagnosis)}</div></div>
         ${num("hr", "hide-sm")}${num("spo2")}${num("sbp", "hide-sm")}

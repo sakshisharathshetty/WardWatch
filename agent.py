@@ -66,6 +66,14 @@ def find_abnormal(vitals: dict, screen: dict) -> list:
     return out
 
 
+def find_concerns(vitals: dict, screen: dict, baseline: dict) -> list:
+    """Readings outside the screening ranges that are ALSO away from this patient's
+    own usual value. A value at the patient's documented baseline (for example
+    SpO2 90% in COPD) is normal for them and is not a concern."""
+    return [f for f in find_abnormal(vitals, screen)
+            if abs(f["value"] - baseline.get(f["vital"], f["value"])) > BASELINE_TOLERANCE[f["vital"]]]
+
+
 def safety_rules(v: dict) -> list:
     hits = []
     if v["spo2"] < 85:
@@ -121,8 +129,11 @@ class WardAgent:
     def check_vitals(self, state: AgentState):
         t0 = time.perf_counter()
         screen = state["settings"]["screen"]
-        findings = find_abnormal(state["vitals"], screen)
-        note = ("All vitals inside screening ranges - no AI call needed." if not findings
+        findings = find_concerns(state["vitals"], screen, state["patient"]["baseline"])
+        # dangerous values always go on, even if the patient's baseline is unusual
+        if not findings and safety_rules(state["vitals"]):
+            findings = find_abnormal(state["vitals"], screen)
+        note = ("All vitals normal for this patient - no AI call needed." if not findings
                 else f"{len(findings)} outside range: " + "; ".join(f["text"] for f in findings))
         return {"findings": findings, "trace": self._trace(state, "check_vitals", t0, note)}
 

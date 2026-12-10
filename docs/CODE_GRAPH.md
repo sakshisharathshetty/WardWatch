@@ -31,18 +31,19 @@ dock PIN --> auth.actor_for --> ack / family message / request reply (audit logg
 
 ## Python modules
 
-### agent.py (234 lines)
+### agent.py (245 lines)
 
 WardWatch AI agent (LangGraph): check_vitals -> retrieve_context -> reason -> decide.
 
 - L44 `news2()`: Simplified NEWS2 score from the 5 simulated vitals (assumes air, alert).
 - L56 `find_abnormal()`
-- L69 `safety_rules()`
-- L86 `class AgentState`: methods: 
-- L98 `class WardAgent`: methods: __init__, _trace, check_vitals, retrieve_context, build_prompt, backup_rules, reason, decide, run
-- L221 `model_status()`: Is Ollama running and is the model pulled?
+- L69 `find_concerns()`: Readings outside the screening ranges that are ALSO away from this patient's
+- L77 `safety_rules()`
+- L94 `class AgentState`: methods: 
+- L106 `class WardAgent`: methods: __init__, _trace, check_vitals, retrieve_context, build_prompt, backup_rules, reason, decide, run
+- L232 `model_status()`: Is Ollama running and is the model pulled?
 
-### app.py (1088 lines)
+### app.py (1090 lines)
 
 WardWatch server: monitoring loop, AI agent runs, alerts, escalation, access control, API and WebSocket.
 
@@ -66,49 +67,49 @@ WardWatch server: monitoring loop, AI agent runs, alerts, escalation, access con
 - L255 `route()`: Who to notify. With no nurse checked in at a dock, the doctor is told straight away.
 - L264 `raise_alert()`
 - L308 `monitoring_loop()`
-- L355 `escalation_loop()`
-- L375 `model_loop()`
-- L385 `maintenance_loop()`
-- L395 `load_from_db()`
-- L434 `phone_urls()`: Addresses phones on the same network can use: the computer's fixed .local name, then today's IP.
-- L456 `lifespan()`
-- L490 `_public()`
-- L494 `_staff()`
-- L514 `api_login()`
-- L529 `api_logout()`
-- L544 `api_me()`
-- L552 `api_change_password()`
-- L566 `api_dock_pair()`
-- L584 `api_dock_shift()`
-- L606 `api_care_login()`
-- L621 `care_messages()`
-- L625 `care_requests()`
-- L630 `api_care_state()`
-- L638 `api_care_request()`
-- L663 `api_care_presence()`
-- L673 `patient_public()`
-- L678 `api_state()`
-- L702 `api_public_summary()`: Counts only, for the public welcome page. No patient data.
-- L710 `api_mode()`
-- L724 `api_check()`
-- L737 `api_add_patient()`
-- L769 `api_discharge()`
-- L801 `api_caretakers()`
-- L808 `api_issue_code()`
-- L833 `api_revoke_code()`
-- L848 `_alert()`
-- L856 `api_ack()`
-- L872 `api_family()`
-- L899 `api_reply()`
-- L917 `api_settings()`
-- L937 `_refresh_model()`
-- L944 `api_search()`
-- L953 `api_admin_overview()`
-- L967 `api_add_user()`
-- L992 `api_update_user()`
-- L1027 `api_add_dock()`
-- L1039 `api_update_dock()`
-- L1062 `ws_endpoint()`
+- L357 `escalation_loop()`
+- L377 `model_loop()`
+- L387 `maintenance_loop()`
+- L397 `load_from_db()`
+- L436 `phone_urls()`: Addresses phones on the same network can use: the computer's fixed .local name, then today's IP.
+- L458 `lifespan()`
+- L492 `_public()`
+- L496 `_staff()`
+- L516 `api_login()`
+- L531 `api_logout()`
+- L546 `api_me()`
+- L554 `api_change_password()`
+- L568 `api_dock_pair()`
+- L586 `api_dock_shift()`
+- L608 `api_care_login()`
+- L623 `care_messages()`
+- L627 `care_requests()`
+- L632 `api_care_state()`
+- L640 `api_care_request()`
+- L665 `api_care_presence()`
+- L675 `patient_public()`
+- L680 `api_state()`
+- L704 `api_public_summary()`: Counts only, for the public welcome page. No patient data.
+- L712 `api_mode()`
+- L726 `api_check()`
+- L739 `api_add_patient()`
+- L771 `api_discharge()`
+- L803 `api_caretakers()`
+- L810 `api_issue_code()`
+- L835 `api_revoke_code()`
+- L850 `_alert()`
+- L858 `api_ack()`
+- L874 `api_family()`
+- L901 `api_reply()`
+- L919 `api_settings()`
+- L939 `_refresh_model()`
+- L946 `api_search()`
+- L955 `api_admin_overview()`
+- L969 `api_add_user()`
+- L994 `api_update_user()`
+- L1029 `api_add_dock()`
+- L1041 `api_update_dock()`
+- L1064 `ws_endpoint()`
 
 ### auth.py (217 lines)
 
@@ -172,36 +173,36 @@ Simulated bedside monitors for WardWatch.
 
 | Method | Path | Allowed | Handler |
 |---|---|---|---|
-| POST | `/api/login` | public | `api_login` app.py:514 |
-| POST | `/api/logout` | public | `api_logout` app.py:529 |
-| GET | `/api/me` | public | `api_me` app.py:544 |
-| POST | `/api/me/password` | admin, doctor | `api_change_password` app.py:552 |
-| POST | `/api/dock/pair` | public | `api_dock_pair` app.py:566 |
-| POST | `/api/dock/shift` | dock | `api_dock_shift` app.py:584 |
-| POST | `/api/care/login` | public | `api_care_login` app.py:606 |
-| GET | `/api/care/state` | caretaker | `api_care_state` app.py:630 |
-| POST | `/api/care/request` | caretaker | `api_care_request` app.py:638 |
-| POST | `/api/care/presence` | caretaker | `api_care_presence` app.py:663 |
-| GET | `/api/state` | admin, doctor, dock | `api_state` app.py:678 |
-| GET | `/api/public/summary` | public | `api_public_summary` app.py:702 |
-| POST | `/api/patients/{pid}/mode` | admin | `api_mode` app.py:710 |
-| POST | `/api/patients/{pid}/check` | admin, doctor | `api_check` app.py:724 |
-| POST | `/api/patients` | admin, dock | `api_add_patient` app.py:737 |
-| POST | `/api/patients/{pid}/discharge` | admin, doctor | `api_discharge` app.py:769 |
-| GET | `/api/patients/{pid}/caretakers` | admin, doctor, dock | `api_caretakers` app.py:801 |
-| POST | `/api/patients/{pid}/caretakers` | admin, doctor, dock | `api_issue_code` app.py:808 |
-| POST | `/api/caretakers/{cid}/revoke` | admin, doctor, dock | `api_revoke_code` app.py:833 |
-| POST | `/api/alerts/{aid}/acknowledge` | admin, doctor, dock | `api_ack` app.py:856 |
-| POST | `/api/alerts/{aid}/family` | admin, doctor, dock | `api_family` app.py:872 |
-| POST | `/api/requests/{rid}/reply` | admin, doctor, dock | `api_reply` app.py:899 |
-| POST | `/api/settings` | admin | `api_settings` app.py:917 |
-| POST | `/api/search` | admin, doctor | `api_search` app.py:944 |
-| GET | `/api/admin/overview` | admin | `api_admin_overview` app.py:953 |
-| POST | `/api/admin/users` | admin | `api_add_user` app.py:967 |
-| POST | `/api/admin/users/{uid}` | admin | `api_update_user` app.py:992 |
-| POST | `/api/admin/docks` | admin | `api_add_dock` app.py:1027 |
-| POST | `/api/admin/docks/{did}` | admin | `api_update_dock` app.py:1039 |
-| WEBSOCKET | `/ws` | public | `ws_endpoint` app.py:1062 |
+| POST | `/api/login` | public | `api_login` app.py:516 |
+| POST | `/api/logout` | public | `api_logout` app.py:531 |
+| GET | `/api/me` | public | `api_me` app.py:546 |
+| POST | `/api/me/password` | admin, doctor | `api_change_password` app.py:554 |
+| POST | `/api/dock/pair` | public | `api_dock_pair` app.py:568 |
+| POST | `/api/dock/shift` | dock | `api_dock_shift` app.py:586 |
+| POST | `/api/care/login` | public | `api_care_login` app.py:608 |
+| GET | `/api/care/state` | caretaker | `api_care_state` app.py:632 |
+| POST | `/api/care/request` | caretaker | `api_care_request` app.py:640 |
+| POST | `/api/care/presence` | caretaker | `api_care_presence` app.py:665 |
+| GET | `/api/state` | admin, doctor, dock | `api_state` app.py:680 |
+| GET | `/api/public/summary` | public | `api_public_summary` app.py:704 |
+| POST | `/api/patients/{pid}/mode` | admin | `api_mode` app.py:712 |
+| POST | `/api/patients/{pid}/check` | admin, doctor | `api_check` app.py:726 |
+| POST | `/api/patients` | admin, dock | `api_add_patient` app.py:739 |
+| POST | `/api/patients/{pid}/discharge` | admin, doctor | `api_discharge` app.py:771 |
+| GET | `/api/patients/{pid}/caretakers` | admin, doctor, dock | `api_caretakers` app.py:803 |
+| POST | `/api/patients/{pid}/caretakers` | admin, doctor, dock | `api_issue_code` app.py:810 |
+| POST | `/api/caretakers/{cid}/revoke` | admin, doctor, dock | `api_revoke_code` app.py:835 |
+| POST | `/api/alerts/{aid}/acknowledge` | admin, doctor, dock | `api_ack` app.py:858 |
+| POST | `/api/alerts/{aid}/family` | admin, doctor, dock | `api_family` app.py:874 |
+| POST | `/api/requests/{rid}/reply` | admin, doctor, dock | `api_reply` app.py:901 |
+| POST | `/api/settings` | admin | `api_settings` app.py:919 |
+| POST | `/api/search` | admin, doctor | `api_search` app.py:946 |
+| GET | `/api/admin/overview` | admin | `api_admin_overview` app.py:955 |
+| POST | `/api/admin/users` | admin | `api_add_user` app.py:969 |
+| POST | `/api/admin/users/{uid}` | admin | `api_update_user` app.py:994 |
+| POST | `/api/admin/docks` | admin | `api_add_dock` app.py:1029 |
+| POST | `/api/admin/docks/{did}` | admin | `api_update_dock` app.py:1041 |
+| WEBSOCKET | `/ws` | public | `ws_endpoint` app.py:1064 |
 
 Roles: `admin`, `doctor` (staff cookie), `dock` (nurse station), `caretaker` (care cookie). At a dock, write actions also need a nurse or doctor PIN (`auth.actor_for`).
 
@@ -219,4 +220,4 @@ Roles: `admin`, `doctor` (staff cookie), `dock` (nurse station), `caretaker` (ca
 | patient.html | 143 | `/api/patients/{id}/check`, `/api/patients/{id}/mode` | – |
 | simulator.html | 95 | `/api/patients/{id}/mode`, `/api/settings` | – |
 | welcome.html | 110 | `/api/public/summary` | – |
-| common.js | 419 | `/api/alerts/{id}/acknowledge`, `/api/alerts/{id}/family`, `/api/logout`, `/api/requests/{id}/reply`, `/api/state` | alert, status, vitals |
+| common.js | 424 | `/api/alerts/{id}/acknowledge`, `/api/alerts/{id}/family`, `/api/logout`, `/api/requests/{id}/reply`, `/api/state` | alert, status, vitals |

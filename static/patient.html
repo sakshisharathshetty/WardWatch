@@ -97,7 +97,7 @@
     charts.innerHTML = WW.VITALS.map((k) => `
       <div class="chartbox">
         <div class="head"><span>${WW.NAMES[k]}</span>
-          <span><span class="big ${WW.isBad(k, v[k]) ? "bad" : ""}">${WW.fmt(k, v[k])}</span> <span class="muted small">${WW.UNITS[k]}</span></span></div>
+          <span><span class="big ${WW.isBad(k, v[k], p) ? "bad" : ""}">${WW.fmt(k, v[k])}</span> <span class="muted small">${WW.UNITS[k]}</span></span></div>
         ${WW.chart(h, k, { height: 110, width: 800, points: 120, showAxis: true, baseline: p.baseline[k] })}
       </div>`).join("");
     const pill = document.getElementById("statePill");
@@ -113,7 +113,7 @@
         <div class="row"><span class="pill ${r.decision?.urgency || "low"}">${r.decision?.urgency || "normal"}</span>
           <span class="muted small">${WW.time(r.t)}${r.manual ? " · manual" : ""} · ${WW.esc(r.decision?.decided_by || "no AI call")}</span>
           <span class="spacer"></span><a class="small" href="/agent?run=${r.id}">details →</a></div>
-        <div style="margin-top:4px">${WW.esc(r.decision ? r.decision.reason : "All vitals inside screening ranges.")}</div>
+        <div style="margin-top:4px">${WW.esc(r.decision ? r.decision.reason : "All vitals normal for this patient.")}</div>
       </div>`).join("") : `<div class="empty">No AI decisions yet.</div>`;
   }
 

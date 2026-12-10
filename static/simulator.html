@@ -59,7 +59,7 @@
     for (const p of WW.state.patients) {
       const v = WW.latest(p.id), el = document.getElementById(`live-${p.id}`);
       if (!el || !v) continue;
-      el.innerHTML = WW.VITALS.map((k) => `<span class="${WW.isBad(k, v[k]) ? "bad" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}</span>`).join(" · ");
+      el.innerHTML = WW.VITALS.map((k) => `<span class="${WW.isBad(k, v[k], p) ? "bad" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}</span>`).join(" · ");
     }
   }
   function addFeed(batch) {
@@ -67,7 +67,7 @@
     feed.length = Math.min(feed.length, 200);
     tbody.innerHTML = feed.map((r) => {
       const p = WW.patient(r.patient_id) || {};
-      return `<tr><td>${WW.time(r.vitals.t)}</td><td>${WW.esc(p.bed)}</td><td>${WW.esc(p.name)}</td>${WW.VITALS.map((k) => `<td class="${WW.isBad(k, r.vitals[k]) ? "bad" : ""}">${WW.fmt(k, r.vitals[k])}</td>`).join("")}<td class="muted">${WW.esc(r.status?.mode_label || "")}</td></tr>`;
+      return `<tr><td>${WW.time(r.vitals.t)}</td><td>${WW.esc(p.bed)}</td><td>${WW.esc(p.name)}</td>${WW.VITALS.map((k) => `<td class="${WW.isBad(k, r.vitals[k], p) ? "bad" : ""}">${WW.fmt(k, r.vitals[k])}</td>`).join("")}<td class="muted">${WW.esc(r.status?.mode_label || "")}</td></tr>`;
     }).join("");
   }
 

@@ -97,7 +97,7 @@
       <div class="top"><div style="min-width:0"><div class="name">${WW.esc(p.bed)} · ${WW.esc(p.name)}</div>
         <div class="sub">${p.age}${WW.esc(p.gender)} · ${WW.esc(p.diagnosis)}</div></div>
         <span class="pill ${st.state}">${st.state || "–"}</span></div>
-      ${WW.vitalTiles(v)}
+      ${WW.vitalTiles(v, p)}
       <div class="note">NEWS2 ${st.news2 ?? "–"} · ${WW.esc(st.note || "")}</div>
       <div class="foot">${WW.presenceChip(p.id)}<span class="spacer"></span>
         <button class="small" data-trend="${p.id}">Trends</button>

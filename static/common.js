@@ -30,9 +30,14 @@
     return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`;
   };
   WW.fmt = (k, v) => v == null ? "–" : k === "temp" ? Number(v).toFixed(1) : Math.round(v);
-  WW.isBad = (k, v) => {
+  // Red only when outside the screening range AND away from this patient's usual value
+  // (e.g. SpO2 90% is normal for a COPD patient whose baseline is 90%).
+  const TOL = { hr: 10, spo2: 2, sbp: 12, rr: 3, temp: 0.6 };
+  WW.isBad = (k, v, p) => {
     const r = WW.state?.settings?.screen?.[k];
-    return r && v != null && (v < r[0] || v > r[1]);
+    if (!r || v == null || (v >= r[0] && v <= r[1])) return false;
+    const b = p?.baseline?.[k];
+    return b == null || Math.abs(v - b) > TOL[k];
   };
   WW.patient = (id) => WW.state?.patients.find((p) => p.id === id);
   WW.latest = (id) => { const h = WW.state?.history[id]; return h && h.length ? h[h.length - 1] : null; };
@@ -223,13 +228,13 @@
     if (path) {
       svg += `<path class="line" d="${path}" stroke="${COLORS[key]}" vector-effect="non-scaling-stroke"/>`;
       const last = data[data.length - 1];
-      svg += `<circle cx="${x(n - 1)}" cy="${y(last)}" r="3" fill="${WW.isBad(key, last) ? "var(--red)" : COLORS[key]}"/>`;
+      svg += `<circle cx="${x(n - 1)}" cy="${y(last)}" r="3" fill="${WW.isBad(key, last, base != null ? { baseline: { [key]: base } } : null) ? "var(--red)" : COLORS[key]}"/>`;
     }
     return svg + "</svg>";
   };
 
-  WW.vitalTiles = (v) => `<div class="vitals">${VITALS.map((k) => `
-      <div class="vtile ${v && WW.isBad(k, v[k]) ? "bad" : ""}">
+  WW.vitalTiles = (v, p) => `<div class="vitals">${VITALS.map((k) => `
+      <div class="vtile ${v && WW.isBad(k, v[k], p) ? "bad" : ""}">
         <div class="k" title="${NAMES[k]}">${SHORT[k]}</div>
         <div><span class="v">${v ? WW.fmt(k, v[k]) : "–"}</span><span class="u">${UNITS[k]}</span></div>
       </div>`).join("")}</div>`;

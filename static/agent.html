@@ -109,7 +109,7 @@
     detail.innerHTML = `
       <div class="panel-title"><h2 style="margin:0">Run #${r.id} · ${WW.esc(r.bed)} · ${WW.esc(r.patient_name)}</h2><span class="muted small">${WW.time(r.t)}</span></div>
       <div class="kv">
-        <div>Reading</div><div>${WW.VITALS.map((k) => `<span style="${WW.isBad(k, v[k]) ? "color:var(--red);font-weight:700" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}${WW.UNITS[k]}</span>`).join(" · ")}</div>
+        <div>Reading</div><div>${WW.VITALS.map((k) => `<span style="${WW.isBad(k, v[k], WW.patient(r.patient_id)) ? "color:var(--red);font-weight:700" : ""}">${WW.NAMES[k]} ${WW.fmt(k, v[k])}${WW.UNITS[k]}</span>`).join(" · ")}</div>
         <div>Findings</div><div>${r.findings.length ? r.findings.map((f) => WW.esc(f.text)).join("; ") : "None — graph ended after check_vitals."}</div>
         ${d ? `
         <div>Decision</div><div><span class="pill ${d.urgency}">${d.urgency}</span> ${d.ai_urgency ? `<span class="muted small">(AI said ${d.ai_urgency}, safety rules raised it)</span>` : ""}</div>
